@@ -6,6 +6,19 @@ Format: `## [date] — brief description`
 
 ---
 
+## [2026-11-28] — Added backlog tasks and spec questions for build gaps & UAT proposals (TASK-811–TASK-817)
+
+**Type:** Planning / Specification update
+**Git state at time of entry:** local `main`
+**Author:** Development agent (Antigravity) / Requested by Project Owner
+
+### Summary
+
+- Added 5 ready build-gap tasks (`TASK-811` Order Explorer navigation, `TASK-812` Contacted bike-tag inventory link, `TASK-813` New Order contact phone/email autofill, `TASK-814` Request Link generated date, `TASK-815` Volunteer Hours weekly heatmap) and 2 UAT-decision-gated tasks (`TASK-816` editable Contact email, `TASK-817` overdue-day auto-cancel) in [TASKS.md](TASKS.md).
+- Added `DEC-017` / `DEC-018` in [TASKS.md](TASKS.md) and `Q-023` / `Q-024` in [design/SPECIFICATION.md](design/SPECIFICATION.md) and [CURRENT_STATUS.md](CURRENT_STATUS.md).
+
+---
+
 ## [2026-11-28] — Pre-production code hardening (TASK-201, TASK-203, TASK-205, TASK-206, TASK-207, TASK-702)
 
 **Type:** Security / Production readiness

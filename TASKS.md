@@ -45,6 +45,8 @@ These are not code tasks. They block multiple downstream items and require the p
 | DEC-014 | CDN assets: pin with integrity metadata, or self-host | ✅ Resolved: Owner selects self-hosting vendor assets (`TASK-106`) |
 | DEC-015 | Backup retention, RPO/RTO, restore-test cadence | TASK-102 |
 | DEC-016 | Privacy/retention rules for all stored personal data | TASK-801 |
+| DEC-017 | UAT Proposal: Whether staff can edit/confirm Contact email text before sending | TASK-816 |
+| DEC-018 | UAT Proposal: Overdue days threshold before moving/cancelling overdue Contacted orders | TASK-817 |
 
 ---
 
@@ -142,6 +144,13 @@ These are not code tasks. They block multiple downstream items and require the p
 | TASK-808 | Align Order Explorer, New Order, Reporting Dashboard, Request Links, and Login to unified template | ✅ | None | Applied `page_header()` macro and `.marker-panel` consistency across `explorer.html`, `add.html` (preserving requester mode), `dashboard.html`, `request_links.html`, and `login.html`; 163/163 tests pass |
 | TASK-809 | Align Staff Workshop pages (Volunteers, Finished Bikes, Volunteer Hours, QR Links) to unified template | ✅ | None | Applied `page_header()` macro across all 9 Staff Workshop templates (`volunteers.html`, `volunteer_profile.html`, `volunteer_impact_preview.html`, `inventory*.html`, `volunteer_hours*.html`, `volunteer_entry_links.html`); 163/163 tests pass |
 | TASK-810 | Polish Public Volunteer mobile-first pages (`log-hours`, `finished-bike`, impact card, receipts) to unified template | ✅ | None | Applied `page_header()` across `volunteer_log_hours.html`, `volunteer_finished_bike.html`, `volunteer_hours_thanks.html`, `volunteer_bike_thanks.html`, `volunteer_unavailable.html`, and `request_result.html`, preserving mobile-first ergonomics and zero-staff-nav boundary; 163/163 tests pass |
+| TASK-811 | Improve Order Explorer table navigation and horizontal scrolling ergonomics | 🟡 | None | Add sticky left identifier column(s) (`Order ID`, `Contact`), top+bottom horizontal scroll or compact/expandable columns so staff do not need to scroll down/up to pan horizontally (`explorer.html`, `whiteboard.css`) |
+| TASK-812 | Integrate Finished Bike Inventory lookup & link into Contacted pickup completion | 🟡 | None | Support linking pre-existing `bike_inventory.bike_tag` at pickup without double entry, allow recording a new bike when not pre-serviced, and link `#bike_tag` on Order Desk/Explorer to `/inventory/<inventory_id>` while preserving `REQ-003` (no reservation/allocation) |
+| TASK-813 | Fix New Order contact autofill to populate phone and email alongside contact name | 🟡 | None | Extend `/api/search_contacts` (`app.py`) and `static/js/intake.js` to return & fill `contact_phone_number` and `contact_email` when a matching contact is selected (with disambiguation if duplicate names exist) |
+| TASK-814 | Display generated date (`created_at`) in Request Form Links history table | 🟡 | None | Format `invite['created_at']` in `requester_links.py` and add `Generated` column in `templates/request_links.html` |
+| TASK-815 | Add week-based calendar heatmap to Staff Volunteer Hours page | 🟡 | None | Add a weekly activity heatmap (respecting active filters) to `workshop.py` (`/volunteer-hours`) and `templates/volunteer_hours.html` |
+| TASK-816 | UAT Proposal: Editable Contact email preview/confirmation before sending | 🔴 | DEC-017 | Allow staff to review/edit custom message text and confirm before sending the `pickup_ready` email (`Q-023`) |
+| TASK-817 | UAT Proposal: Auto-cancel or flag Contacted orders after N overdue days | 🔴 | DEC-018 | Define overdue-day threshold and manual vs. automatic cancellation rule for overdue `Contacted` orders (`Q-024`) |
 
 ---
 
