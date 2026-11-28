@@ -211,8 +211,8 @@ These are blockers to a final, approved specification. The audit's ten owner que
 | Q-019 | What is the desired visibility of volunteer impact aggregates after a person is selected? | **Resolved (2026-11-26):** Owner confirms displaying volunteer YTD hours and impact aggregates after name selection is approved (`DEC-013`). |
 | Q-020 | Should CDN dependencies remain external, be pinned with integrity metadata, or be self-hosted? | **Resolved (2026-11-25):** Owner selects self-hosting vendor assets (`TASK-106`). |
 | Q-021 | What are backup retention, recovery-point, recovery-time, and restore-test objectives? | Owner intends daily offsite backups of application data and the code repository. Retention, encryption, restore objectives, and restore-test cadence remain open. |
-| Q-023 | Should staff be able to edit/confirm the Contact (`pickup_ready`) email text before sending? | UAT proposal (`DEC-017`, `TASK-816`): determine whether staff edit the full body or an optional custom note block, and whether preview/confirmation applies to every Contact action. |
-| Q-024 | After how many overdue days (past the 7-day Public / 28-day Pedal Partner window) should a Contacted order move to Cancelled? | UAT proposal (`DEC-018`, `TASK-817`): determine exact overdue-day threshold(s) and whether cancellation is automatic or staff-confirmed. |
+| Q-023 | Should staff be able to edit/confirm the Contact (`pickup_ready`) email text before sending? | **Deferred (2026-11-28):** Owner confirms keeping Contact email one-click for now (`DEC-017`, `TASK-816`). |
+| Q-024 | After how many overdue days (past the 7-day Public / 28-day Pedal Partner window) should a Contacted order move to Cancelled? | **Deferred (2026-11-28):** Owner confirms keeping manual cancellation only (`DEC-018`, `TASK-817`). |
 | Q-022 | What privacy/retention rules apply to requester data, volunteer records, hours, audit logs, email previews, and public-form submissions? | No complete retention policy was established by the audit. |
 
 ## 9.1 Owner-confirmed UAT and operations clarifications (2026-11-24 follow-up)

@@ -112,8 +112,6 @@ The following are unresolved as of 2026-11-23. No implementation work requiring 
 | Q-011 | Which document is authoritative; whether stale handoff material should be archived |
 | Q-021 | Backup retention, RPO/RTO, restore-test cadence |
 | Q-022 | Privacy/retention rules for requester data, volunteer records, audit logs, email previews |
-| Q-023 | UAT proposal: editable Contact email text & confirmation before sending (`TASK-816`) |
-| Q-024 | UAT proposal: overdue days threshold before moving Contacted orders to Cancelled (`TASK-817`) |
 
 Owner-confirmed decisions (no longer blocking): O-001 through O-011, Q-005, Q-006, Q-007, Q-009, Q-010, Q-014, Q-015, Q-016, Q-017, Q-018, Q-019, Q-020.
 
