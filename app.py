@@ -325,12 +325,15 @@ def fulfill(order_id):
                 shop_name = order['shop_name'] or ''
                 recorded_at = f"{date_picked_up}T12:00"
                 created_at = datetime.now(timezone.utc).isoformat()
+                make = (request.form.get('inv_make') or '').strip()[:80]
+                model = (request.form.get('inv_model') or '').strip()[:80]
+                colour = (request.form.get('inv_colour') or '').strip()[:60]
                 bike_type = (order['bike_type_first_choice'] or '').strip()
                 cursor = conn.execute(
                     '''INSERT INTO bike_inventory
                        (bike_tag, shop_name, recorded_at, make, model, colour, wheel_size, bike_type, created_at)
-                       VALUES (?, ?, ?, '', '', '', '', ?, ?)''',
-                    (bike_tag, shop_name, recorded_at, bike_type, created_at),
+                       VALUES (?, ?, ?, ?, ?, ?, '', ?, ?)''',
+                    (bike_tag, shop_name, recorded_at, make, model, colour, bike_type, created_at),
                 )
                 _audit(
                     conn,
@@ -343,6 +346,9 @@ def fulfill(order_id):
                         'bike_tag': str(bike_tag),
                         'shop_name': shop_name,
                         'recorded_at': recorded_at,
+                        'make': make,
+                        'model': model,
+                        'colour': colour,
                         'bike_type': bike_type,
                         'order_id': order_id,
                     },
@@ -417,10 +423,10 @@ def search_inventory_tags():
     query = request.args.get('q', '').strip()
     digits = ''.join(ch for ch in query if ch.isdigit()).lstrip('0')
     if not digits:
-        return jsonify([])
+        return jsonify({'results': [], 'exact_picked_up': False})
     with closing(get_db_connection()) as conn:
         if not conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='bike_inventory'").fetchone():
-            return jsonify([])
+            return jsonify({'results': [], 'exact_picked_up': False})
         rows = conn.execute(
             '''SELECT b.inventory_id, b.bike_tag, b.shop_name, COALESCE(s.shop_location, b.shop_name) AS shop_location,
                       COALESCE(b.make, '') AS make, COALESCE(b.model, '') AS model,
@@ -429,12 +435,23 @@ def search_inventory_tags():
                FROM bike_inventory b
                LEFT JOIN shops s ON s.shop_name = b.shop_name
                WHERE CAST(b.bike_tag AS TEXT) LIKE ?
+                 AND NOT EXISTS (
+                     SELECT 1 FROM orders o
+                     WHERE o.order_status = 'Completed'
+                       AND o.bike_tag = b.bike_tag
+                 )
                ORDER BY CASE WHEN CAST(b.bike_tag AS TEXT) = ? THEN 0 ELSE 1 END,
                         b.recorded_at DESC, b.inventory_id DESC
                LIMIT 8''',
             (f'{digits}%', digits),
         ).fetchall()
-    return jsonify([dict(r) for r in rows])
+        exact_picked_up = bool(conn.execute(
+            '''SELECT 1 FROM bike_inventory b
+               JOIN orders o ON o.bike_tag = b.bike_tag AND o.order_status = 'Completed'
+               WHERE b.bike_tag = ? LIMIT 1''',
+            (int(digits),),
+        ).fetchone())
+    return jsonify({'results': [dict(r) for r in rows], 'exact_picked_up': exact_picked_up})
 
 
 @app.route('/dashboard')

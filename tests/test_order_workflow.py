@@ -315,12 +315,14 @@ class OrderWorkflowTests(DatabaseTestCase):
         )
         self.conn.commit()
 
-        # Search endpoint requires authentication when logged out, returns matching inventory when logged in.
-        self.assertEqual(self.client.get('/api/search_inventory_tags?q=12').status_code, 200)
-        payload = self.client.get('/api/search_inventory_tags?q=12').get_json()
-        self.assertEqual(len(payload), 1)
-        self.assertEqual(payload[0]['bike_tag'], 1234)
-        self.assertEqual(payload[0]['make'], 'Trek')
+        # Search endpoint returns matching unpicked inventory when logged in.
+        resp = self.client.get('/api/search_inventory_tags?q=12')
+        self.assertEqual(resp.status_code, 200)
+        payload = resp.get_json()
+        self.assertFalse(payload['exact_picked_up'])
+        self.assertEqual(len(payload['results']), 1)
+        self.assertEqual(payload['results'][0]['bike_tag'], 1234)
+        self.assertEqual(payload['results'][0]['make'], 'Trek')
 
         # Completing Contacted order with create_inventory=1 creates missing inventory row and links #tag on Desk & Explorer.
         order_id = self.create_order()
@@ -328,15 +330,28 @@ class OrderWorkflowTests(DatabaseTestCase):
         self.assertEqual(
             self.client.post(
                 f'/fulfill/{order_id}',
-                data={'date_picked_up': '2026-10-09', 'bike_tag': '5566', 'create_inventory': '1'},
+                data={
+                    'date_picked_up': '2026-10-09',
+                    'bike_tag': '5566',
+                    'create_inventory': '1',
+                    'inv_make': 'Giant',
+                    'inv_model': 'Escape',
+                    'inv_colour': 'Red',
+                },
             ).status_code,
             302,
         )
-        inv = self.conn.execute('SELECT inventory_id, shop_name FROM bike_inventory WHERE bike_tag=5566').fetchone()
+        inv = self.conn.execute('SELECT inventory_id, shop_name, make, model, colour FROM bike_inventory WHERE bike_tag=5566').fetchone()
         self.assertIsNotNone(inv)
+        self.assertEqual(tuple(inv[2:5]), ('Giant', 'Escape', 'Red'))
         expected_href = f'href="/inventory/{inv[0]}"'.encode()
         self.assertIn(expected_href, self.client.get('/?status=completed').data)
         self.assertIn(expected_href, self.client.get('/explorer').data)
+
+        # Picked-up tag 5566 is no longer suggested for future pickups.
+        after_payload = self.client.get('/api/search_inventory_tags?q=5566').get_json()
+        self.assertEqual(after_payload['results'], [])
+        self.assertTrue(after_payload['exact_picked_up'])
 
 
 if __name__ == '__main__':

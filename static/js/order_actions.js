@@ -48,6 +48,13 @@
     // Optional Finished Bike Inventory lookup on Contacted pickup forms.
     if (typeof fetch === 'function') {
         const timers = new WeakMap();
+        desk.addEventListener('change', event => {
+            const checkbox = event.target;
+            if (!checkbox || checkbox.name !== 'create_inventory') return;
+            const fields = checkbox.closest('.bike-tag-create-wrap')?.querySelector('.bike-tag-create-fields');
+            if (fields) fields.hidden = !checkbox.checked;
+        });
+
         desk.addEventListener('input', event => {
             const input = event.target;
             if (!input || input.name !== 'bike_tag') return;
@@ -57,6 +64,7 @@
             const status = form.querySelector('.bike-tag-status');
             const createWrap = form.querySelector('.bike-tag-create-wrap');
             const createBox = createWrap?.querySelector('input[name="create_inventory"]');
+            const createFields = createWrap?.querySelector('.bike-tag-create-fields');
             if (!box || !status || !createWrap) return;
 
             clearTimeout(timers.get(input));
@@ -67,6 +75,7 @@
                 status.textContent = '';
                 createWrap.hidden = true;
                 if (createBox) createBox.checked = false;
+                if (createFields) createFields.hidden = true;
                 return;
             }
 
@@ -74,17 +83,25 @@
                 try {
                     const response = await fetch(`/api/search_inventory_tags?q=${encodeURIComponent(raw)}`);
                     if (!response.ok) return;
-                    const items = await response.json();
+                    const payload = await response.json();
+                    const items = Array.isArray(payload) ? payload : (payload.results || []);
+                    const exactPickedUp = Boolean(!Array.isArray(payload) && payload.exact_picked_up);
                     const current = (input.value || '').trim().replace(/^0+/, '');
                     if (current !== raw) return;
                     const exact = Array.isArray(items) && items.find(item => String(item.bike_tag) === raw);
                     if (exact) {
                         const details = [exact.shop_location, exact.make, exact.model, exact.colour, exact.wheel_size, exact.bike_type].filter(Boolean).join(' · ');
-                        status.textContent = details ? `In inventory: ${details}` : 'Found in Finished Bike Inventory.';
+                        status.textContent = details ? `Available in inventory: ${details}` : 'Available in Finished Bike Inventory.';
                         createWrap.hidden = true;
                         if (createBox) createBox.checked = false;
+                        if (createFields) createFields.hidden = true;
+                    } else if (exactPickedUp) {
+                        status.textContent = 'Already recorded on a completed order.';
+                        createWrap.hidden = true;
+                        if (createBox) createBox.checked = false;
+                        if (createFields) createFields.hidden = true;
                     } else {
-                        status.textContent = 'Not in Finished Bike Inventory yet.';
+                        status.textContent = 'New tag — not in Finished Bike Inventory yet.';
                         createWrap.hidden = false;
                     }
                     if (!Array.isArray(items) || items.length === 0 || (items.length === 1 && exact)) {
@@ -103,9 +120,10 @@
                             input.value = String(item.bike_tag);
                             box.hidden = true;
                             box.replaceChildren();
-                            status.textContent = summary ? `In inventory: ${summary}` : 'Found in Finished Bike Inventory.';
+                            status.textContent = summary ? `Available in inventory: ${summary}` : 'Available in Finished Bike Inventory.';
                             createWrap.hidden = true;
                             if (createBox) createBox.checked = false;
+                            if (createFields) createFields.hidden = true;
                         });
                         return btn;
                     }));
