@@ -824,3 +824,16 @@ table.dataTable thead th {
     width: 13px;
     height: 13px;
 }
+.contact-suggestions {
+    position: absolute;
+    left: calc(var(--bs-gutter-x, 1.5rem) * 0.5);
+    right: calc(var(--bs-gutter-x, 1.5rem) * 0.5);
+    top: calc(100% - 1.25rem);
+    z-index: 1050;
+    max-height: 260px;
+    overflow-y: auto;
+    border: 2px solid var(--whiteboard-edge);
+    border-radius: 6px;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
+    background: #ffffff;
+}

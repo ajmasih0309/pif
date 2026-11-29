@@ -136,64 +136,131 @@
         form.removeAttribute('aria-busy'); feedback.hidden = true;
     });
     if (form.dataset.staff === 'true') {
-        const contactSuggestions = new Map();
         const contactInput = document.getElementById('contact_name');
         const emailInput = document.getElementById('contact_email');
-        const applyContactSuggestion = () => {
-            const match = contactSuggestions.get(contactInput?.value || '');
-            if (!match) return;
-            contactInput.value = match.contact_name;
+        const suggestionsBox = document.getElementById('contact-suggestions');
+        let contactTimer, contactController;
+
+        const hideContactSuggestions = () => {
+            if (!suggestionsBox) return;
+            suggestionsBox.hidden = true;
+            suggestionsBox.replaceChildren();
+            contactInput?.setAttribute('aria-expanded', 'false');
+        };
+
+        const selectContact = item => {
+            if (!item || !contactInput) return;
+            contactInput.value = item.contact_name;
             if (phone) {
-                phone.value = match.contact_phone_number || '';
+                phone.value = item.contact_phone_number || '';
                 formatPhone();
             }
             if (emailInput) {
-                emailInput.value = match.contact_email || '';
+                emailInput.value = item.contact_email || '';
             }
             sync();
+            hideContactSuggestions();
         };
-        contactInput?.addEventListener('change', applyContactSuggestion);
-        contactInput?.addEventListener('input', applyContactSuggestion);
 
-        for (const [id, endpoint, target] of [['contact_name', '/api/search_contacts', 'contact-list'], ['pedal_partner_name', '/api/search_partners', 'partner-list']]) {
-            const input = document.getElementById(id);
-            const options = document.getElementById(target);
-            let timer, controller;
-            input.addEventListener('input', () => {
-                clearTimeout(timer); controller?.abort(); options.replaceChildren();
-                const query = input.value.trim();
+        if (contactInput && suggestionsBox) {
+            contactInput.addEventListener('input', () => {
+                clearTimeout(contactTimer);
+                contactController?.abort();
+                const query = contactInput.value.trim();
                 if (query.length < 2) {
-                    if (id === 'contact_name') contactSuggestions.clear();
+                    hideContactSuggestions();
                     return;
                 }
+                contactTimer = setTimeout(async () => {
+                    contactController = new AbortController();
+                    try {
+                        const response = await fetch(`/api/search_contacts?q=${encodeURIComponent(query)}`, { signal: contactController.signal });
+                        if (!response.ok) return;
+                        const data = await response.json();
+                        if (contactInput.value.trim() !== query) return;
+                        if (!Array.isArray(data) || data.length === 0) {
+                            hideContactSuggestions();
+                            return;
+                        }
+                        suggestionsBox.replaceChildren(...data.map(item => {
+                            const btn = document.createElement('button');
+                            btn.type = 'button';
+                            btn.className = 'list-group-item list-group-item-action text-start';
+                            btn.setAttribute('role', 'option');
+                            const title = document.createElement('div');
+                            title.className = 'fw-bold';
+                            title.textContent = item.contact_name;
+                            btn.appendChild(title);
+                            const details = [item.contact_phone_number, item.contact_email].filter(Boolean).join(' · ');
+                            if (details) {
+                                const sub = document.createElement('div');
+                                sub.className = 'small text-muted';
+                                sub.textContent = details;
+                                btn.appendChild(sub);
+                            }
+                            btn.addEventListener('mousedown', event => {
+                                event.preventDefault();
+                                selectContact(item);
+                            });
+                            btn.addEventListener('click', () => selectContact(item));
+                            return btn;
+                        }));
+                        suggestionsBox.hidden = false;
+                        contactInput.setAttribute('aria-expanded', 'true');
+                    } catch (_) { /* Manual entry stays available when suggestions fail. */ }
+                }, 250);
+            });
+
+            contactInput.addEventListener('keydown', event => {
+                if (suggestionsBox.hidden) return;
+                if (event.key === 'Escape') {
+                    hideContactSuggestions();
+                } else if (event.key === 'ArrowDown') {
+                    const first = suggestionsBox.querySelector('button');
+                    if (first) {
+                        event.preventDefault();
+                        first.focus();
+                    }
+                }
+            });
+
+            suggestionsBox.addEventListener('keydown', event => {
+                const current = document.activeElement;
+                if (event.key === 'ArrowDown') {
+                    event.preventDefault();
+                    current?.nextElementSibling?.focus();
+                } else if (event.key === 'ArrowUp') {
+                    event.preventDefault();
+                    (current?.previousElementSibling || contactInput).focus();
+                } else if (event.key === 'Escape') {
+                    hideContactSuggestions();
+                    contactInput.focus();
+                }
+            });
+
+            document.addEventListener('click', event => {
+                if (!contactInput.contains(event.target) && !suggestionsBox.contains(event.target)) {
+                    hideContactSuggestions();
+                }
+            });
+        }
+
+        const partnerInput = document.getElementById('pedal_partner_name');
+        const partnerOptions = document.getElementById('partner-list');
+        if (partnerInput && partnerOptions) {
+            let timer, controller;
+            partnerInput.addEventListener('input', () => {
+                clearTimeout(timer); controller?.abort(); partnerOptions.replaceChildren();
+                const query = partnerInput.value.trim();
+                if (query.length < 2) return;
                 timer = setTimeout(async () => {
                     controller = new AbortController();
                     try {
-                        const response = await fetch(`${endpoint}?q=${encodeURIComponent(query)}`, { signal: controller.signal });
+                        const response = await fetch(`/api/search_partners?q=${encodeURIComponent(query)}`, { signal: controller.signal });
                         if (!response.ok) return;
                         const data = await response.json();
-                        if (input.value.trim() !== query) return;
-                        if (id === 'contact_name') {
-                            contactSuggestions.clear();
-                            const nameCounts = new Map();
-                            for (const item of data) {
-                                nameCounts.set(item.contact_name, (nameCounts.get(item.contact_name) || 0) + 1);
-                            }
-                            options.replaceChildren(...data.map((item, idx) => {
-                                const option = document.createElement('option');
-                                const details = [item.contact_phone_number, item.contact_email].filter(Boolean).join(' · ');
-                                const isDuplicate = (nameCounts.get(item.contact_name) || 0) > 1;
-                                const optionValue = isDuplicate
-                                    ? `${item.contact_name} — ${details || `#${idx + 1}`}`
-                                    : item.contact_name;
-                                option.value = optionValue;
-                                if (details && !isDuplicate) option.textContent = details;
-                                contactSuggestions.set(optionValue, item);
-                                return option;
-                            }));
-                        } else {
-                            options.replaceChildren(...data.map(value => { const option = document.createElement('option'); option.value = value; return option; }));
-                        }
+                        if (partnerInput.value.trim() !== query) return;
+                        partnerOptions.replaceChildren(...data.map(value => { const option = document.createElement('option'); option.value = value; return option; }));
                     } catch (_) { /* Manual entry stays available when suggestions fail. */ }
                 }, 300);
             });
