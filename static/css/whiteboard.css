@@ -727,7 +727,7 @@ table.dataTable thead th {
 .explorer-scroll-wrap {
     max-height: 70vh;
     overflow: auto;
-    border: 2px solid var(--ink-black);
+    border: 2px solid var(--whiteboard-edge);
     border-radius: 6px;
     background: #ffffff;
 }
@@ -741,7 +741,7 @@ table.dataTable thead th {
     top: 0;
     z-index: 3;
     background: #ffffff;
-    border-bottom: 2px solid var(--ink-black);
+    border-bottom: 2px solid var(--whiteboard-edge);
 }
 #explorerTable th:nth-child(1),
 #explorerTable td:nth-child(1) {
@@ -791,15 +791,16 @@ table.dataTable thead th {
     font-size: 0.72rem;
     line-height: 1;
     min-height: 0.85rem;
-    color: var(--ink-muted, #4a554c);
+    color: var(--portal-ink-muted);
 }
 .hours-heatmap-cell {
     display: inline-block;
+    flex-shrink: 0;
     width: 16px;
     height: 16px;
-    border: 1.5px solid var(--ink-black);
+    border: 1.5px solid var(--whiteboard-edge);
     border-radius: 3px;
-    background: #ffffff;
+    background: #f1f3f1;
 }
 .hours-heatmap-cell.level-1 { background: #d4edda; }
 .hours-heatmap-cell.level-2 { background: #8fd19e; }
