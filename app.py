@@ -7,7 +7,7 @@ Database logic, utilities, and configurations are imported from external modules
 
 import os
 from contextlib import closing
-from datetime import datetime
+from datetime import datetime, timezone
 from functools import wraps
 import subprocess
 
@@ -18,6 +18,7 @@ from flask_apscheduler import APScheduler
 from dotenv import load_dotenv
 
 from utils import format_phone
+from admin_tools import _audit
 
 # for search api
 from flask import jsonify
@@ -288,6 +289,7 @@ def update_status(order_id):
 def fulfill(order_id):
     date_picked_up = request.form.get('date_picked_up')
     bike_tag = request.form.get('bike_tag')
+    create_inventory = request.form.get('create_inventory') == '1'
     current_user = session.get('username', 'Unknown') 
     try:
         datetime.strptime(date_picked_up or '', '%Y-%m-%d')
@@ -297,11 +299,12 @@ def fulfill(order_id):
     except (TypeError, ValueError):
         abort(400, 'A pickup date and positive whole-number bike tag are required.')
     current_time = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+    created_inv = False
 
     # Note: Using pickup_date to align with index SQL schema
     with closing(get_db_connection()) as conn, conn:
         conn.execute('BEGIN IMMEDIATE')
-        order = conn.execute('''SELECT order_status, pickup_date, bike_tag
+        order = conn.execute('''SELECT order_status, pickup_date, bike_tag, shop_name, bike_type_first_choice
             FROM orders WHERE order_id = ?''', (order_id,)).fetchone()
         if order is None:
             abort(404)
@@ -316,8 +319,40 @@ def fulfill(order_id):
             order_status = 'Completed', last_updated_by = ?, last_updated_date = ?
         WHERE order_id = ?
         ''', (date_picked_up, bike_tag, current_user, current_time, order_id))
+        if create_inventory and conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='bike_inventory'").fetchone():
+            existing = conn.execute('SELECT inventory_id FROM bike_inventory WHERE bike_tag = ?', (bike_tag,)).fetchone()
+            if existing is None:
+                shop_name = order['shop_name'] or ''
+                recorded_at = f"{date_picked_up}T12:00"
+                created_at = datetime.now(timezone.utc).isoformat()
+                bike_type = (order['bike_type_first_choice'] or '').strip()
+                cursor = conn.execute(
+                    '''INSERT INTO bike_inventory
+                       (bike_tag, shop_name, recorded_at, make, model, colour, wheel_size, bike_type, created_at)
+                       VALUES (?, ?, ?, '', '', '', '', ?, ?)''',
+                    (bike_tag, shop_name, recorded_at, bike_type, created_at),
+                )
+                _audit(
+                    conn,
+                    current_user,
+                    'Finished bike created from order pickup',
+                    'bike_inventory',
+                    cursor.lastrowid,
+                    {},
+                    {
+                        'bike_tag': str(bike_tag),
+                        'shop_name': shop_name,
+                        'recorded_at': recorded_at,
+                        'bike_type': bike_type,
+                        'order_id': order_id,
+                    },
+                )
+                created_inv = True
     
-    flash(f'Order #{order_id} completed. Pickup date and bike tag saved.', 'success')
+    if created_inv:
+        flash(f'Order #{order_id} completed and bike #{bike_tag} added to Finished Bike Inventory.', 'success')
+    else:
+        flash(f'Order #{order_id} completed. Pickup date and bike tag saved.', 'success')
     return redirect_to_desk()
 
 @app.route('/logout', methods=['POST'])
@@ -374,6 +409,32 @@ def search_partners():
     conn.close()
     
     return jsonify([row['pedal_partner_name'] for row in results])
+
+
+@app.route('/api/search_inventory_tags')
+@login_required
+def search_inventory_tags():
+    query = request.args.get('q', '').strip()
+    digits = ''.join(ch for ch in query if ch.isdigit()).lstrip('0')
+    if not digits:
+        return jsonify([])
+    with closing(get_db_connection()) as conn:
+        if not conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='bike_inventory'").fetchone():
+            return jsonify([])
+        rows = conn.execute(
+            '''SELECT b.inventory_id, b.bike_tag, b.shop_name, COALESCE(s.shop_location, b.shop_name) AS shop_location,
+                      COALESCE(b.make, '') AS make, COALESCE(b.model, '') AS model,
+                      COALESCE(b.colour, '') AS colour, COALESCE(b.wheel_size, '') AS wheel_size,
+                      COALESCE(b.bike_type, '') AS bike_type
+               FROM bike_inventory b
+               LEFT JOIN shops s ON s.shop_name = b.shop_name
+               WHERE CAST(b.bike_tag AS TEXT) LIKE ?
+               ORDER BY CASE WHEN CAST(b.bike_tag AS TEXT) = ? THEN 0 ELSE 1 END,
+                        b.recorded_at DESC, b.inventory_id DESC
+               LIMIT 8''',
+            (f'{digits}%', digits),
+        ).fetchall()
+    return jsonify([dict(r) for r in rows])
 
 
 @app.route('/dashboard')

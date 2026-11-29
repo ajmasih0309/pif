@@ -837,3 +837,16 @@ table.dataTable thead th {
     box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
     background: #ffffff;
 }
+.bike-tag-suggestions {
+    position: absolute;
+    left: 0;
+    right: 0;
+    z-index: 1060;
+    max-height: 180px;
+    overflow-y: auto;
+    border: 1.5px solid var(--whiteboard-edge);
+    border-radius: 5px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
+    background: #ffffff;
+    font-size: 0.9rem;
+}

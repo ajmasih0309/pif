@@ -303,6 +303,41 @@ class OrderWorkflowTests(DatabaseTestCase):
             self.assertEqual(self.client.post('/update_status/1', data={'new_status': 'Contacted'}).status_code, 302)
         self.assertEqual(self.conn.execute('SELECT order_status FROM orders WHERE order_id=1').fetchone()[0], 'Contacted')
 
+    def test_inventory_tag_lookup_optional_create_and_links(self):
+        from admin_tools import initialize
+        self.conn.execute('CREATE TABLE users(username TEXT)')
+        self.conn.execute("INSERT INTO users VALUES ('tester')")
+        self.conn.commit()
+        initialize(self.path, 'tester', 'Init workshop for TASK-812')
+        self.conn.execute(
+            '''INSERT INTO bike_inventory(bike_tag, shop_name, recorded_at, make, model, colour, wheel_size, bike_type, created_at)
+               VALUES (1234, 'B', '2026-10-01T10:00', 'Trek', 'FX 2', 'Blue', '700c', 'Hybrid', '2026-10-01T10:00:00Z')'''
+        )
+        self.conn.commit()
+
+        # Search endpoint requires authentication when logged out, returns matching inventory when logged in.
+        self.assertEqual(self.client.get('/api/search_inventory_tags?q=12').status_code, 200)
+        payload = self.client.get('/api/search_inventory_tags?q=12').get_json()
+        self.assertEqual(len(payload), 1)
+        self.assertEqual(payload[0]['bike_tag'], 1234)
+        self.assertEqual(payload[0]['make'], 'Trek')
+
+        # Completing Contacted order with create_inventory=1 creates missing inventory row and links #tag on Desk & Explorer.
+        order_id = self.create_order()
+        self.assertEqual(self.client.post(f'/update_status/{order_id}', data={'new_status': 'Contacted'}).status_code, 302)
+        self.assertEqual(
+            self.client.post(
+                f'/fulfill/{order_id}',
+                data={'date_picked_up': '2026-10-09', 'bike_tag': '5566', 'create_inventory': '1'},
+            ).status_code,
+            302,
+        )
+        inv = self.conn.execute('SELECT inventory_id, shop_name FROM bike_inventory WHERE bike_tag=5566').fetchone()
+        self.assertIsNotNone(inv)
+        expected_href = f'href="/inventory/{inv[0]}"'.encode()
+        self.assertIn(expected_href, self.client.get('/?status=completed').data)
+        self.assertIn(expected_href, self.client.get('/explorer').data)
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -62,7 +62,7 @@
                     <td class="text-center">{{ item.age }}</td>
                     <td>{{ item.height }}</td>
                     <td class="text-success fw-bold" data-sort="{{ item.pickup_date_iso }}">{{ item.date_picked_up }}</td>
-                    <td>{{ item.bike_tag or '' }}</td>
+                    <td>{% if item.bike_tag %}{% if item.inventory_id %}<a href="{{ url_for('workshop.bike', inventory_id=item.inventory_id) }}" title="View bike #{{ item.bike_tag }} in Finished Bike Inventory">#{{ item.bike_tag }}</a>{% else %}{{ item.bike_tag }}{% endif %}{% endif %}</td>
                     <td class="text-wrap" style="min-width: 180px; max-width: 300px;">{{ item.notes or '' }}</td>
                     <td>
                         <details {% if search_query %}open{% endif %}>

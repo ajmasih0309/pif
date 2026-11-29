@@ -8,6 +8,7 @@ import re
 from collections import deque
 from datetime import datetime
 import smtplib
+import sqlite3
 import ssl
 import os
 import threading
@@ -170,6 +171,13 @@ def fetch_all_orders():
     '''
     raw_items = conn.execute(query).fetchall()
     tracked_contacts = contact_times(conn)
+    try:
+        inventory_by_tag = {
+            row['bike_tag']: row['inventory_id']
+            for row in conn.execute('SELECT bike_tag, inventory_id FROM bike_inventory').fetchall()
+        }
+    except sqlite3.OperationalError:
+        inventory_by_tag = {}
     display_time = now_utc()
     conn.close()
 
@@ -196,6 +204,11 @@ def fetch_all_orders():
         row_dict['date_picked_up'] = format_date(row_dict.get('date_picked_up'))
         row_dict['age'] = clean_int(row_dict.get('age'))
         row_dict['bike_tag'] = clean_int(row_dict.get('bike_tag'))
+        row_dict['inventory_id'] = (
+            inventory_by_tag.get(int(row_dict['bike_tag']))
+            if row_dict['bike_tag'] and row_dict['bike_tag'].isdigit()
+            else None
+        )
         display_values = [str(value) for value in row_dict.values() if value is not None]
         if row_dict['order_type'] == 'Speciality':
             display_values.append('Specialty')

@@ -48,9 +48,15 @@
                                         <label for="{{ card_key }}-date" class="form-label small fw-bold mb-1">Pickup date</label>
                                         <input id="{{ card_key }}-date" type="date" name="date_picked_up" value="{{ today }}" required class="form-control form-control-sm">
                                     </div>
-                                    <div class="mb-2">
+                                    <div class="mb-2 position-relative">
                                         <label for="{{ card_key }}-tag" class="form-label small fw-bold mb-1">Bike tag</label>
-                                        <input id="{{ card_key }}-tag" type="number" name="bike_tag" min="1" step="1" inputmode="numeric" required class="form-control form-control-sm" placeholder="Tag #">
+                                        <input id="{{ card_key }}-tag" type="number" name="bike_tag" min="1" step="1" inputmode="numeric" autocomplete="off" required class="form-control form-control-sm" placeholder="Tag #">
+                                        <div class="list-group bike-tag-suggestions" hidden></div>
+                                        <div class="form-text small bike-tag-status"></div>
+                                    </div>
+                                    <div class="form-check mb-2 bike-tag-create-wrap" hidden>
+                                        <input class="form-check-input" type="checkbox" name="create_inventory" value="1" id="{{ card_key }}-create-inv">
+                                        <label class="form-check-label small" for="{{ card_key }}-create-inv">Also add missing tag to Finished Bike Inventory</label>
                                     </div>
                                     <button type="submit" class="btn btn-sm btn-success border-dark w-100 py-2 fw-bold">
                                         Save pickup
@@ -122,7 +128,7 @@
                 <span class="fact-badge fact-badge-style"><span class="badge-lbl">Style</span> <strong class="badge-val">{{ order.bike_style_preference }}</strong></span>
                 {% endif %}
                 {% if order.bike_tag %}
-                <span class="fact-badge fact-badge-tag"><span class="badge-lbl">Tag</span> <strong class="badge-val">#{{ order.bike_tag }}</strong></span>
+                <span class="fact-badge fact-badge-tag"><span class="badge-lbl">Tag</span> <strong class="badge-val">{% if order.inventory_id %}<a href="{{ url_for('workshop.bike', inventory_id=order.inventory_id) }}" class="text-reset text-decoration-underline" title="View bike #{{ order.bike_tag }} in Finished Bike Inventory">#{{ order.bike_tag }}</a>{% else %}#{{ order.bike_tag }}{% endif %}</strong></span>
                 {% endif %}
                 {% if order.date_picked_up %}
                 <span class="fact-badge fact-badge-picked"><span class="badge-lbl">Picked up</span> <strong class="badge-val">{{ order.date_picked_up }}</strong></span>
@@ -214,7 +220,7 @@
                     {% if order.bike_tag or order.date_picked_up %}
                     <div class="req-meta-footer">
                         {% if order.bike_tag %}
-                        <span class="req-meta-pill req-meta-tag"><span class="meta-lbl">Bike tag</span> <strong>#{{ order.bike_tag }}</strong></span>
+                        <span class="req-meta-pill req-meta-tag"><span class="meta-lbl">Bike tag</span> <strong>{% if order.inventory_id %}<a href="{{ url_for('workshop.bike', inventory_id=order.inventory_id) }}" class="text-reset text-decoration-underline" title="View bike #{{ order.bike_tag }} in Finished Bike Inventory">#{{ order.bike_tag }}</a>{% else %}#{{ order.bike_tag }}{% endif %}</strong></span>
                         {% endif %}
                         {% if order.date_picked_up %}
                         <span class="req-meta-pill req-meta-picked"><span class="meta-lbl">Picked up</span> <strong>{{ order.date_picked_up }}</strong></span>

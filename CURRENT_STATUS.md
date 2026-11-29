@@ -1,6 +1,6 @@
 # CURRENT_STATUS.md — PIF Portal
 
-**Status date:** 2026-11-29 (171/171 tests passing; TASK-813 & TASK-814 implemented)
+**Status date:** 2026-11-29 (172/172 tests passing; TASK-812, TASK-813 & TASK-814 implemented)
 **Git baseline:** local `main` ahead of `origin/main` (`00c864b`)
 **Phase:** Pre-UAT / pre-production hardening complete. SPECIFICATION.md and ARCHITECTURE.md **approved by owner** 2026-11-23.
 
@@ -10,7 +10,7 @@
 
 | Check | Result |
 |---|---|
-| Python test suite (171 tests) | **PASS — 171 tests in 11.46 s** (re-verified 2026-11-29 after TASK-813 contact autofill & TASK-814 Request Links generated date) |
+| Python test suite (172 tests) | **PASS — 172 tests in 12.26 s** (re-verified 2026-11-29 after TASK-812 Contacted bike-tag inventory lookup/linking) |
 | Python syntax compilation | **PASS** |
 | `git diff --check` | **PASS** (no whitespace errors) |
 | Node order-action test (`test_order_actions.cjs`) | Configured in CI (`.github/workflows/ci.yml`) — runs on Node 20 runner |

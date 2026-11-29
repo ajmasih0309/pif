@@ -1,6 +1,6 @@
 # VERIFICATION.md — PIF Portal Evidence Register
 
-**Updated:** 2026-11-29 (171/171 Python tests passing; TASK-813 & TASK-814 verified)
+**Updated:** 2026-11-29 (172/172 Python tests passing; TASK-812 verified)
 **Baseline:** local `main` at `029a613` | `origin/main` at `00c864b`
 
 This document records what has been verified, by what method, and what remains unverified. "Verified" means direct evidence was obtained. It does not mean production readiness or owner approval.
@@ -13,6 +13,7 @@ This document records what has been verified, by what method, and what remains u
 
 | Run | Date | Environment | Command | Result |
 |---|---|---|---|---|
+| Contacted bike-tag inventory lookup & linking (TASK-812) | 2026-11-29 | Local `.venv` Python 3.14.7 / SQLite 3.53.4 / temp DB | `PYTHONDONTWRITEBYTECODE=1 EMAIL_MODE=disabled EMAIL_LIVE_ENABLED=false EMAIL_REMINDERS_ENABLED=false DB_PATH=/tmp/pif-test-$$.db .venv/bin/python -m unittest discover -s tests -p 'test_*.py' -v` | **PASS — 172 tests in 12.259 s; includes `test_inventory_tag_lookup_optional_create_and_links` in `tests/test_order_workflow.py`** |
 | New Order contact autofill & Request Link generated date (TASK-813, TASK-814) | 2026-11-29 | Local `.venv` Python 3.14.7 / SQLite 3.53.4 / temp DB | `PYTHONDONTWRITEBYTECODE=1 EMAIL_MODE=disabled EMAIL_LIVE_ENABLED=false EMAIL_REMINDERS_ENABLED=false DB_PATH=/tmp/pif-test-$$.db .venv/bin/python -m unittest discover -s tests -p 'test_*.py' -v` | **PASS — 171 tests in 11.458 s; includes new regressions in `tests/test_intake.py` (`/api/search_contacts` phone+email payload & `/request-links` `Generated` column)** |
 | Volunteer impact grid & heatmap CSS verification (`f12e698`, `84debba`) | 2026-11-29 | Local `.venv` Python 3.14.7 / SQLite 3.53.4 / temp DB + Safari/Edge | `PYTHONDONTWRITEBYTECODE=1 EMAIL_MODE=disabled EMAIL_LIVE_ENABLED=false EMAIL_REMINDERS_ENABLED=false DB_PATH=/tmp/pif-test-$$.db .venv/bin/python -m unittest discover -s tests -p 'test_*.py' -v` | **PASS — 169 tests in 9.037 s; owner confirmed weekly impact squares render in Safari and Edge** |
 | Order Explorer ergonomics & Volunteer Hours weekly heatmap (TASK-811, TASK-815) | 2026-11-28 | Local `.venv` Python 3.14.7 / SQLite 3.53.4 / temp DB | `PYTHONDONTWRITEBYTECODE=1 EMAIL_MODE=disabled EMAIL_LIVE_ENABLED=false EMAIL_REMINDERS_ENABLED=false DB_PATH=/tmp/pif-test-$$.db .venv/bin/python -m unittest discover -s tests -p 'test_*.py' -v` | **PASS — 169 tests in 8.353 s; includes new regressions in `tests/test_order_search.py` (frozen columns + top scroll) and `tests/test_workshop.py` (weekly heatmap bucketing, levels, void exclusion, and filters)** |

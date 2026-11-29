@@ -6,6 +6,20 @@ Format: `## [date] — brief description`
 
 ---
 
+## [2026-11-29] — Contacted pickup bike-tag inventory lookup & Order Desk/Explorer links (TASK-812)
+
+**Type:** Feature / Reconciliation improvement
+**Git state at time of entry:** local `main`
+**Author:** Development agent (Antigravity) / Approved by Project Owner
+
+### Summary
+
+- **Inventory Tag Lookup & Optional Creation (`TASK-812`):** Added `/api/search_inventory_tags` in [app.py](app.py), live tag autocomplete + missing-tag opt-in checkbox in [templates/_order_cards.html](templates/_order_cards.html) and [static/js/order_actions.js](static/js/order_actions.js), and atomic/audited `bike_inventory` creation in `fulfill()` when opted in — without blocking pickup completion for unlogged tags (`REQ-003` preserved).
+- **Bike Tag Links:** Updated `fetch_all_orders()` in [utils.py](utils.py) to attach `inventory_id` by `bike_tag` and linked `#bike_tag` badges/cells on [templates/_order_cards.html](templates/_order_cards.html) and [templates/explorer.html](templates/explorer.html) to `/inventory/<inventory_id>`.
+- **Verification:** Added `test_inventory_tag_lookup_optional_create_and_links` in [tests/test_order_workflow.py](tests/test_order_workflow.py); full Python test suite passes (`172/172` in `12.259s`).
+
+---
+
 ## [2026-11-29] — New Order contact autofill & Request Link generated date (TASK-813, TASK-814)
 
 **Type:** Feature / UX fix
