@@ -772,6 +772,15 @@ table.dataTable thead th {
 #explorerTable tbody tr:hover td:nth-child(2) {
     background: #f3f7f4;
 }
+/* Compact yearly volunteer impact summary (public log-hours, profile, preview). */
+.volunteer-impact { background: #f3f7f1; }
+.volunteer-impact dd { font-family: var(--portal-font); font-variant-numeric: tabular-nums; }
+.impact-weeks { display: grid; grid-template-columns: repeat(27, minmax(0, 1fr)); gap: 3px; }
+.impact-week { display: block; height: 9px; border-radius: 2px; background: #d9e1d5; border: 1px solid #c4cfbf; }
+.impact-week-active, .impact-key { background: #36704a; border: 1px solid #285839; }
+.impact-week-future { background: transparent; border-style: dotted; }
+.impact-key { display: inline-block; width: 9px; height: 9px; border-radius: 2px; }
+
 .hours-heatmap-scroll {
     overflow-x: auto;
     padding-bottom: 4px;
