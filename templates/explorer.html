@@ -17,10 +17,10 @@
             <thead>
                 <tr>
                     <th>Order ID</th>
+                    <th>Contact Name</th>
                     <th>Order Date</th>
                     <th>Status</th>
                     <th>Type</th>
-                    <th>Contact Name</th>
                     <th>Email</th>
                     <th>Phone</th>
                     <th>Pedal Partner</th>
@@ -39,6 +39,7 @@
                 {% for item in items %}
                 <tr>
                     <td><a href="{{ url_for('index', q='#' ~ item.order_id, status=item.order_status|lower) }}" aria-label="Open order {{ item.order_id }} on Order Desk">#{{ item.order_id }}</a></td>
+                    <td>{{ item.contact_name }}</td>
                     <td data-sort="{{ item.order_date_iso }}">{{ item.order_date }}</td>
                     <td>
                         {% if item.order_status == 'Completed' %}
@@ -52,7 +53,6 @@
                         {% endif %}
                     </td>
                     <td>{{ item.order_type }}</td>
-                    <td>{{ item.contact_name }}</td>
                     <td>{{ item.contact_email }}</td>
                     <td>{{ item.contact_phone_number }}</td>
                     <td>{{ item.pedal_partner_name }}</td>
@@ -90,12 +90,12 @@
 
 <script>
     $(document).ready(function() {
-        $('#explorerTable').DataTable({
+        var table = $('#explorerTable').DataTable({
             // Keep all navigation above the table, outside its horizontal scroll area.
-            dom: '<"explorer-table-controls d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3"<"d-flex flex-wrap align-items-center gap-3"li>p><"table-responsive"t>',
+            dom: '<"explorer-table-controls d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3"<"d-flex flex-wrap align-items-center gap-3"li>p><"explorer-top-scroll"><"explorer-scroll-wrap"t>',
             pageLength: 50, // Display 50 rows per page by default
             searching: false, // The shared search covers all fields before pagination.
-            order: [[1, 'desc']], // Sort ISO order dates, across years.
+            order: [[2, 'desc']], // Sort ISO order dates, across years.
             columnDefs: [{ targets: -1, orderable: false }],
             language: {
                 lengthMenu: "Show _MENU_ orders per page",
@@ -104,6 +104,37 @@
                 emptyTable: "No orders match these filters."
             }
         });
+
+        var $topScroll = $('.explorer-top-scroll').attr('aria-hidden', 'true');
+        var $scrollWrap = $('.explorer-scroll-wrap');
+        var $topInner = $('<div class="explorer-top-scroll-inner"></div>').appendTo($topScroll);
+        var syncing = false;
+
+        function syncTopScrollWidth() {
+            var tableEl = document.getElementById('explorerTable');
+            if (!tableEl || !$scrollWrap.length) return;
+            var scrollWidth = tableEl.scrollWidth;
+            $topInner.width(scrollWidth);
+            $topScroll.toggle(scrollWidth > $scrollWrap[0].clientWidth + 1);
+        }
+
+        $topScroll.on('scroll', function() {
+            if (syncing) return;
+            syncing = true;
+            $scrollWrap.scrollLeft($topScroll.scrollLeft());
+            syncing = false;
+        });
+
+        $scrollWrap.on('scroll', function() {
+            if (syncing) return;
+            syncing = true;
+            $topScroll.scrollLeft($scrollWrap.scrollLeft());
+            syncing = false;
+        });
+
+        table.on('draw.dt', syncTopScrollWidth);
+        $(window).on('resize', syncTopScrollWidth);
+        syncTopScrollWidth();
     });
 </script>
 {% endblock %}

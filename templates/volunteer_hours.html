@@ -12,6 +12,35 @@
     <div class="col-md-2"><button class="btn btn-dark w-100">Apply filters</button></div>
     <div class="col-12"><a href="{{ url_for('workshop.hours') }}">Reset filters</a></div>
 </form>
+{% if heatmap and heatmap.weeks %}
+<section class="marker-panel hours-heatmap-panel mt-3" aria-label="Weekly volunteer hours heatmap">
+    <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2 mb-2">
+        <div>
+            <strong class="fs-5">Weekly Activity Heatmap</strong>
+            <span class="text-muted ms-2">{{ heatmap.range_label }}</span>
+        </div>
+        <div class="small text-muted">
+            {{ heatmap.active_weeks }} of {{ heatmap.total_weeks }} active weeks
+            {% if heatmap.peak_minutes %}· Peak week: <strong>{{ duration(heatmap.peak_minutes) }}</strong>{% endif %}
+        </div>
+    </div>
+    <div class="hours-heatmap-scroll">
+        <div class="hours-heatmap-grid">
+            {% for week in heatmap.weeks %}
+            <div class="hours-heatmap-col">
+                <span class="hours-heatmap-month">{{ week.month_label }}</span>
+                <span class="hours-heatmap-cell level-{{ week.level }}" title="{{ week.label }}" aria-label="{{ week.label }}"></span>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    <div class="hours-heatmap-legend small text-muted mt-2" aria-hidden="true">
+        <span>Less</span>
+        {% for lvl in [0, 1, 2, 3, 4] %}<span class="hours-heatmap-cell level-{{ lvl }}"></span>{% endfor %}
+        <span>More</span>
+    </div>
+</section>
+{% endif %}
 <p class="fs-4 mt-3 mb-0"><strong>{{ duration(total_minutes) }}</strong> across {{ pagination.total }} time entries matching these filters.</p>
 {{ pages(pagination,filters) }}
 <div class="table-responsive"><table class="table table-bordered bg-white"><thead><tr><th>Date</th><th>Volunteer</th><th>Time</th><th>Shop</th><th>Activity</th><th>Notes</th><th>Action</th></tr></thead><tbody>

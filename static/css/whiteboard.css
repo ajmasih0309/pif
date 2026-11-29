@@ -712,3 +712,105 @@ table.dataTable thead th {
 .explorer-table-controls .pagination {
     flex-wrap: wrap;
 }
+.explorer-top-scroll {
+    overflow-x: auto;
+    overflow-y: hidden;
+    height: 16px;
+    margin-bottom: 0.35rem;
+    border: 1px solid rgba(32, 37, 33, 0.25);
+    border-radius: 6px;
+    background: #f8f9fa;
+}
+.explorer-top-scroll-inner {
+    height: 1px;
+}
+.explorer-scroll-wrap {
+    max-height: 70vh;
+    overflow: auto;
+    border: 2px solid var(--ink-black);
+    border-radius: 6px;
+    background: #ffffff;
+}
+#explorerTable {
+    margin-bottom: 0 !important;
+    border-collapse: separate;
+    border-spacing: 0;
+}
+#explorerTable thead th {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    background: #ffffff;
+    border-bottom: 2px solid var(--ink-black);
+}
+#explorerTable th:nth-child(1),
+#explorerTable td:nth-child(1) {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    min-width: 92px;
+    max-width: 92px;
+    background: #ffffff;
+}
+#explorerTable th:nth-child(2),
+#explorerTable td:nth-child(2) {
+    position: sticky;
+    left: 92px;
+    z-index: 2;
+    min-width: 170px;
+    max-width: 220px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    background: #ffffff;
+    box-shadow: 3px 0 0 rgba(32, 37, 33, 0.25);
+}
+#explorerTable thead th:nth-child(1),
+#explorerTable thead th:nth-child(2) {
+    z-index: 5;
+}
+#explorerTable tbody tr:hover td:nth-child(1),
+#explorerTable tbody tr:hover td:nth-child(2) {
+    background: #f3f7f4;
+}
+.hours-heatmap-scroll {
+    overflow-x: auto;
+    padding-bottom: 4px;
+}
+.hours-heatmap-grid {
+    display: inline-flex;
+    align-items: flex-end;
+    gap: 4px;
+}
+.hours-heatmap-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+}
+.hours-heatmap-month {
+    font-size: 0.72rem;
+    line-height: 1;
+    min-height: 0.85rem;
+    color: var(--ink-muted, #4a554c);
+}
+.hours-heatmap-cell {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    border: 1.5px solid var(--ink-black);
+    border-radius: 3px;
+    background: #ffffff;
+}
+.hours-heatmap-cell.level-1 { background: #d4edda; }
+.hours-heatmap-cell.level-2 { background: #8fd19e; }
+.hours-heatmap-cell.level-3 { background: #3ea85c; }
+.hours-heatmap-cell.level-4 { background: #1e6b34; }
+.hours-heatmap-legend {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+.hours-heatmap-legend .hours-heatmap-cell {
+    width: 13px;
+    height: 13px;
+}

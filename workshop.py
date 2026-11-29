@@ -1,6 +1,6 @@
 """Staff inventory and volunteer time entry, independent of request orders."""
 from contextlib import closing
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
 import re
 from zoneinfo import ZoneInfo
@@ -359,6 +359,91 @@ def hours_values(values, conn, errors):
     return minutes
 
 
+def _format_minutes(minutes):
+    hours, mins = divmod(int(minutes), 60)
+    if hours and mins:
+        return f'{hours}h {mins}m'
+    if hours:
+        return f'{hours}h'
+    return f'{mins}m'
+
+
+def _parse_iso_date(value):
+    try:
+        return date.fromisoformat(value) if value else None
+    except ValueError:
+        return None
+
+
+def weekly_hours_heatmap(conn, sql, params, filters):
+    """Aggregate filtered volunteer_hours rows into Monday-start weekly heatmap buckets."""
+    daily_rows = conn.execute(
+        'SELECT work_date, COALESCE(SUM(minutes), 0) AS minutes, COUNT(*) AS entries '
+        'FROM (' + sql + ') GROUP BY work_date ORDER BY work_date',
+        params,
+    ).fetchall()
+    from_dt = _parse_iso_date(filters.get('from_date'))
+    to_dt = _parse_iso_date(filters.get('to_date'))
+    parsed_dates = [d for d in (_parse_iso_date(r['work_date']) for r in daily_rows) if d is not None]
+    if from_dt and to_dt and from_dt <= to_dt:
+        start_date, end_date = from_dt, to_dt
+    elif to_dt:
+        start_date, end_date = date(to_dt.year, 1, 1), to_dt
+    elif from_dt:
+        anchor_end = max(from_dt, parsed_dates[-1]) if parsed_dates else from_dt
+        start_date, end_date = from_dt, max(date(from_dt.year, 12, 31), anchor_end)
+    else:
+        anchor_year = parsed_dates[-1].year if parsed_dates else datetime.now(ZoneInfo('America/Chicago')).date().year
+        start_date, end_date = date(anchor_year, 1, 1), date(anchor_year, 12, 31)
+
+    grid_start = start_date - timedelta(days=start_date.weekday())
+    grid_end = end_date - timedelta(days=end_date.weekday())
+    buckets = {}
+    for row in daily_rows:
+        work_dt = _parse_iso_date(row['work_date'])
+        if work_dt is None:
+            continue
+        monday = work_dt - timedelta(days=work_dt.weekday())
+        if grid_start <= monday <= grid_end:
+            entry = buckets.setdefault(monday, {'minutes': 0, 'entries': 0})
+            entry['minutes'] += int(row['minutes'] or 0)
+            entry['entries'] += int(row['entries'] or 0)
+
+    max_minutes = max((b['minutes'] for b in buckets.values()), default=0)
+    weeks = []
+    cursor = grid_start
+    while cursor <= grid_end:
+        bucket = buckets.get(cursor, {'minutes': 0, 'entries': 0})
+        mins = bucket['minutes']
+        entries = bucket['entries']
+        if mins <= 0 or max_minutes <= 0:
+            level = 0
+        else:
+            ratio = mins / max_minutes
+            level = 1 if ratio <= 0.25 else (2 if ratio <= 0.5 else (3 if ratio <= 0.75 else 4))
+        week_end = cursor + timedelta(days=6)
+        month_label = cursor.strftime('%b') if (cursor == grid_start or cursor.day <= 7) else ''
+        entry_word = 'entry' if entries == 1 else 'entries'
+        weeks.append({
+            'week_start': cursor.isoformat(),
+            'week_end': week_end.isoformat(),
+            'month_label': month_label,
+            'minutes': mins,
+            'entries': entries,
+            'level': level,
+            'label': f"{cursor.strftime('%b %d')}–{week_end.strftime('%b %d, %Y')}: {_format_minutes(mins)} ({entries} {entry_word})",
+        })
+        cursor += timedelta(days=7)
+
+    return {
+        'range_label': f"{start_date.strftime('%b %d, %Y')} – {end_date.strftime('%b %d, %Y')}",
+        'weeks': weeks,
+        'active_weeks': sum(1 for w in weeks if w['minutes'] > 0),
+        'total_weeks': len(weeks),
+        'peak_minutes': max_minutes,
+    }
+
+
 @workshop.get('/volunteer-hours')
 def hours():
     filters = {f: request.args.get(f, '').strip() for f in ('volunteer_id', 'shop', 'from_date', 'to_date')}
@@ -385,9 +470,10 @@ def hours():
     with closing(connection()) as conn:
         rows, pagination = paginate(conn, sql + ' ORDER BY h.work_date DESC,h.time_log_id DESC', params)
         total = conn.execute('SELECT COALESCE(SUM(minutes),0) FROM (' + sql + ')', params).fetchone()[0]
+        heatmap = weekly_hours_heatmap(conn, sql, params, filters)
         volunteers, available_shops = people(conn), shops(conn)
     return render_template('volunteer_hours.html', rows=rows, pagination=pagination, total_minutes=total,
-                           filters=filters, volunteers=volunteers, shops=available_shops)
+                           heatmap=heatmap, filters=filters, volunteers=volunteers, shops=available_shops)
 
 
 @workshop.get('/volunteer-hours/links')

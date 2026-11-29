@@ -210,6 +210,39 @@ class WorkshopTests(DatabaseTestCase):
         self.assertEqual(self.get_context('/volunteer-hours?volunteer_id=20')['total_minutes'],0)
         self.assertEqual(self.client.get('/volunteer-hours?from_date=bad').status_code,400)
 
+    def test_volunteer_hours_weekly_heatmap_respects_filters(self):
+        self.conn.executemany(
+            '''INSERT INTO volunteer_hours(volunteer_id,work_date,minutes,shop_name,voided_at,created_at,created_by,updated_at,updated_by)
+               VALUES(?,?,?,?,?,?,?,?,?)''',
+            [
+                (10, '2025-02-03', 120, 'B', None, 'today', 'tester', 'today', 'tester'),
+                (10, '2025-02-05', 60, 'B', None, 'today', 'tester', 'today', 'tester'),
+                (10, '2025-02-17', 60, 'B', None, 'today', 'tester', 'today', 'tester'),
+                (20, '2025-02-18', 240, 'F', None, 'today', 'tester', 'today', 'tester'),
+                (10, '2025-02-24', 300, 'B', '2025-02-25T00:00:00Z', 'today', 'tester', 'today', 'tester'),
+            ],
+        )
+        self.conn.commit()
+        all_context = self.get_context('/volunteer-hours')
+        heatmap = all_context['heatmap']
+        self.assertEqual(heatmap['active_weeks'], 2)
+        self.assertEqual(heatmap['peak_minutes'], 300)
+        by_week = {w['week_start']: w for w in heatmap['weeks']}
+        self.assertEqual(by_week['2025-02-03']['minutes'], 180)
+        self.assertEqual(by_week['2025-02-03']['entries'], 2)
+        self.assertEqual(by_week['2025-02-17']['minutes'], 300)
+        self.assertEqual(by_week['2025-02-17']['level'], 4)
+        self.assertEqual(by_week['2025-02-24']['minutes'], 0)
+
+        filtered = self.get_context('/volunteer-hours?volunteer_id=10&from_date=2025-02-01&to_date=2025-02-20')
+        f_heatmap = filtered['heatmap']
+        self.assertEqual(f_heatmap['active_weeks'], 2)
+        self.assertEqual(f_heatmap['peak_minutes'], 180)
+        self.assertEqual(f_heatmap['range_label'], 'Feb 01, 2025 – Feb 20, 2025')
+        html = self.client.get('/volunteer-hours?volunteer_id=10').get_data(as_text=True)
+        self.assertIn('Weekly Activity Heatmap', html)
+        self.assertIn('hours-heatmap-cell', html)
+
     def test_audit_failure_rolls_back_bike_and_contributors(self):
         form=self.bike_form()
         with patch('workshop._audit',side_effect=sqlite3.IntegrityError('audit failed')):

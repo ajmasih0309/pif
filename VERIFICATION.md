@@ -1,6 +1,6 @@
 # VERIFICATION.md — PIF Portal Evidence Register
 
-**Updated:** 2026-11-28 (167/167 Python tests passing; SMTP test-mode & active DB v3 verified)
+**Updated:** 2026-11-28 (169/169 Python tests passing; TASK-811 & TASK-815 verified)
 **Baseline:** local `main` at `029a613` | `origin/main` at `00c864b`
 
 This document records what has been verified, by what method, and what remains unverified. "Verified" means direct evidence was obtained. It does not mean production readiness or owner approval.
@@ -13,6 +13,7 @@ This document records what has been verified, by what method, and what remains u
 
 | Run | Date | Environment | Command | Result |
 |---|---|---|---|---|
+| Order Explorer ergonomics & Volunteer Hours weekly heatmap (TASK-811, TASK-815) | 2026-11-28 | Local `.venv` Python 3.14.7 / SQLite 3.53.4 / temp DB | `PYTHONDONTWRITEBYTECODE=1 EMAIL_MODE=disabled EMAIL_LIVE_ENABLED=false EMAIL_REMINDERS_ENABLED=false DB_PATH=/tmp/pif-test-$$.db .venv/bin/python -m unittest discover -s tests -p 'test_*.py' -v` | **PASS — 169 tests in 8.353 s; includes new regressions in `tests/test_order_search.py` (frozen columns + top scroll) and `tests/test_workshop.py` (weekly heatmap bucketing, levels, void exclusion, and filters)** |
 | Pre-production hardening verification (TASK-201, 203, 205–207, 702) | 2026-11-28 | Local `.venv` Python 3.14.7 / SQLite 3.53.4 / temp DB | `PYTHONDONTWRITEBYTECODE=1 EMAIL_MODE=disabled EMAIL_LIVE_ENABLED=false EMAIL_REMINDERS_ENABLED=false DB_PATH=/tmp/pif-test-$$.db .venv/bin/python -m unittest discover -s tests -p 'test_*.py' -v` | **PASS — 167 tests; includes 4 new hardening tests in `tests/test_hardening.py` (cookie/header defaults, ProxyFix/client IP, SECRET_KEY check, reminder CLI safety gates)** |
 | SMTP test-mode delivery (`EMAIL_MODE=test`, TASK-703) | 2026-11-28 | Configured `.env` SMTP server + `MAIL_TEST_RECIPIENT` (`EMAIL_LIVE_ENABLED=false`) | `send_email(...)` for `order_received`, `pickup_ready`, `pickup_reminder` in `EMAIL_MODE=test` | **PASS — all 3 templates returned `status='test'` over STARTTLS to `MAIL_TEST_RECIPIENT`; live mail remains disabled** |
 | Volunteer reconciliation update (Post-TASK-616) | 2026-11-26 | Active DB `data/processed/pif.db` (backup in `backups/`) | `UPDATE bike_contributions SET volunteer_id = 384 ...` + `PRAGMA foreign_key_check` / `integrity_check` | **PASS — 2 `Joefeagin` rows linked to `Joe Feagin` (#384), `0` FK errors, `integrity_check = ok`; `NAME_ALIASES` & `volunteer-reconciliation-2025-2026.md` updated** |

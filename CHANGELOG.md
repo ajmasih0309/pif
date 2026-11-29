@@ -6,6 +6,20 @@ Format: `## [date] — brief description`
 
 ---
 
+## [2026-11-28] — Order Explorer navigation ergonomics & Volunteer Hours weekly heatmap (TASK-811, TASK-815)
+
+**Type:** Feature / UX improvement
+**Git state at time of entry:** local `main`
+**Author:** Development agent (Antigravity) / Approved by Project Owner
+
+### Summary
+
+- **Order Explorer Ergonomics (`TASK-811`):** Updated [templates/explorer.html](templates/explorer.html) and [static/css/whiteboard.css](static/css/whiteboard.css) to freeze `Order ID` and `Contact Name` on the left, wrap `#explorerTable` in a `max-height: 70vh` scroll container with a sticky header row, add a bidirectionally synced top horizontal scrollbar (`.explorer-top-scroll`), and shift DataTables default date sort from column `1` to `2`.
+- **Volunteer Hours Weekly Heatmap (`TASK-815`):** Added `weekly_hours_heatmap()` in [workshop.py](workshop.py) (`/volunteer-hours`) and rendered a compact Monday-start weekly activity heatmap with month labels, active-week summary, peak week, and 5-level intensity legend in [templates/volunteer_hours.html](templates/volunteer_hours.html) and [static/css/whiteboard.css](static/css/whiteboard.css), respecting active `volunteer_id`, `shop`, `from_date`, and `to_date` filters while excluding voided entries.
+- **Verification:** Added regression tests in [tests/test_order_search.py](tests/test_order_search.py) and [tests/test_workshop.py](tests/test_workshop.py); full Python test suite passes (`169/169` in `8.35 s`).
+
+---
+
 ## [2026-11-28] — Added backlog tasks and spec questions for build gaps & UAT proposals (TASK-811–TASK-817)
 
 **Type:** Planning / Specification update

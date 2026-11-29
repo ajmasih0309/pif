@@ -1,6 +1,6 @@
 # CURRENT_STATUS.md — PIF Portal
 
-**Status date:** 2026-11-28 (167/167 tests passing; pre-production hardening & SMTP test-mode verified)
+**Status date:** 2026-11-28 (169/169 tests passing; TASK-811 & TASK-815 implemented)
 **Git baseline:** local `main` ahead of `origin/main` (`00c864b`)
 **Phase:** Pre-UAT / pre-production hardening complete. SPECIFICATION.md and ARCHITECTURE.md **approved by owner** 2026-11-23.
 
@@ -10,7 +10,7 @@
 
 | Check | Result |
 |---|---|
-| Python test suite (167 tests) | **PASS — 167 tests in 8.80 s** (re-verified 2026-11-28 after pre-production hardening TASK-201, 203, 205–207, 702) |
+| Python test suite (169 tests) | **PASS — 169 tests in 8.35 s** (re-verified 2026-11-28 after TASK-811 Explorer ergonomics & TASK-815 Volunteer Hours weekly heatmap) |
 | Python syntax compilation | **PASS** |
 | `git diff --check` | **PASS** (no whitespace errors) |
 | Node order-action test (`test_order_actions.cjs`) | Configured in CI (`.github/workflows/ci.yml`) — runs on Node 20 runner |

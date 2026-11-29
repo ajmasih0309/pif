@@ -185,3 +185,14 @@ class OrderSearchTests(DatabaseTestCase):
         self.page(q='adaptive', order_type='speciality')
         self.page('/explorer', q='4795550198')
         self.assertEqual(self.snapshot(), before)
+
+    def test_explorer_freezes_order_id_and_contact_with_top_scroll(self):
+        response, _ = self.page('/explorer')
+        html = response.get_data(as_text=True)
+        self.assertIn('<th>Order ID</th>', html)
+        self.assertIn('<th>Contact Name</th>', html)
+        self.assertLess(html.index('<th>Order ID</th>'), html.index('<th>Contact Name</th>'))
+        self.assertLess(html.index('<th>Contact Name</th>'), html.index('<th>Order Date</th>'))
+        self.assertIn('explorer-top-scroll', html)
+        self.assertIn('explorer-scroll-wrap', html)
+        self.assertIn("order: [[2, 'desc']]", html)
