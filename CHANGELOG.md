@@ -6,6 +6,19 @@ Format: `## [date] — brief description`
 
 ---
 
+## [2026-11-29] — Restore volunteer impact weekly grid CSS & align whiteboard tokens (`f12e698`, `84debba`)
+
+**Type:** UI / CSS bugfix
+**Git state at time of entry:** local `main`
+**Author:** Development agent (Antigravity) / Verified by Project Owner in Safari & Edge
+
+### Summary
+
+- Replaced undefined `--ink-black` / `--ink-muted` references in [static/css/whiteboard.css](static/css/whiteboard.css) with the design-system tokens `--whiteboard-edge` (`#202521`) and `--portal-ink-muted` (`#545c54`), and added `flex-shrink: 0` + `#f1f3f1` base fill on `.hours-heatmap-cell` (`f12e698`).
+- Restored missing `.volunteer-impact`, `.impact-weeks`, `.impact-week`, `.impact-week-active`, `.impact-week-future`, and `.impact-key` rules in [static/css/whiteboard.css](static/css/whiteboard.css) (`84debba`) so the yearly `"one square per week"` visual renders in Safari and Edge (`169/169` tests pass).
+
+---
+
 ## [2026-11-28] — Order Explorer navigation ergonomics & Volunteer Hours weekly heatmap (TASK-811, TASK-815)
 
 **Type:** Feature / UX improvement
