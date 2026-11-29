@@ -6,6 +6,20 @@ Format: `## [date] — brief description`
 
 ---
 
+## [2026-11-29] — New Order contact autofill & Request Link generated date (TASK-813, TASK-814)
+
+**Type:** Feature / UX fix
+**Git state at time of entry:** local `main`
+**Author:** Development agent (Antigravity) / Approved by Project Owner
+
+### Summary
+
+- **Contact Autofill (`TASK-813`):** Updated `/api/search_contacts` in [app.py](app.py) to return `{contact_name, contact_email, contact_phone_number}` (formatting `REAL`-stored phones via `utils.format_phone`) and updated [static/js/intake.js](static/js/intake.js) to populate phone, email, and synced recipient name when a suggestion is selected (disambiguating duplicate names).
+- **Request Link Generated Date (`TASK-814`):** Added `created_display` formatting in [requester_links.py](requester_links.py) and a `Generated` column in [templates/request_links.html](templates/request_links.html).
+- **Verification:** Added regression tests in [tests/test_intake.py](tests/test_intake.py); full Python test suite passes (`171/171` in `11.458s`).
+
+---
+
 ## [2026-11-29] — Restore volunteer impact weekly grid CSS & align whiteboard tokens (`f12e698`, `84debba`)
 
 **Type:** UI / CSS bugfix

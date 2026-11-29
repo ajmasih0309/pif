@@ -1,6 +1,6 @@
 # CURRENT_STATUS.md — PIF Portal
 
-**Status date:** 2026-11-29 (169/169 tests passing; TASK-811, TASK-815 & volunteer impact CSS verified)
+**Status date:** 2026-11-29 (171/171 tests passing; TASK-813 & TASK-814 implemented)
 **Git baseline:** local `main` ahead of `origin/main` (`00c864b`)
 **Phase:** Pre-UAT / pre-production hardening complete. SPECIFICATION.md and ARCHITECTURE.md **approved by owner** 2026-11-23.
 
@@ -10,7 +10,7 @@
 
 | Check | Result |
 |---|---|
-| Python test suite (169 tests) | **PASS — 169 tests in 9.04 s** (re-verified 2026-11-29 after TASK-811, TASK-815, and volunteer impact/heatmap CSS fixes `f12e698`, `84debba`) |
+| Python test suite (171 tests) | **PASS — 171 tests in 11.46 s** (re-verified 2026-11-29 after TASK-813 contact autofill & TASK-814 Request Links generated date) |
 | Python syntax compilation | **PASS** |
 | `git diff --check` | **PASS** (no whitespace errors) |
 | Node order-action test (`test_order_actions.cjs`) | Configured in CI (`.github/workflows/ci.yml`) — runs on Node 20 runner |

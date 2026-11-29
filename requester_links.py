@@ -76,6 +76,7 @@ def manage():
         has_next = len(invites) > 25
         for invite in invites:
             invite['state'] = state(invite, now)
+            invite['created_display'] = datetime.fromtimestamp(invite['created_at'], timezone.utc).strftime('%b %d, %Y %H:%M UTC')
             invite['expires_display'] = datetime.fromtimestamp(invite['expires_at'], timezone.utc).strftime('%b %d, %Y %H:%M UTC')
     return render_template('request_links.html', values=values, errors=errors, shops=available_shops,
                            order_types=TYPES, form_token=token, revoke_token=form_token('revoke-link'),

@@ -27,9 +27,9 @@
     <p class="small text-muted mt-2 mb-0">The requester fills in contact and recipient details. These shop and order-type settings stay fixed.</p>
 </form>
 <h2 class="fs-3">Link history</h2>
-<div class="table-responsive"><table class="table bg-white"><thead><tr><th>Link</th><th>Label</th><th>Shop / type</th><th>Status</th><th>Expires</th><th>Action</th></tr></thead><tbody>
-{% for invite in invites %}<tr><td>#{{ invite.invite_id }}</td><td>{{ invite.label or '—' }}</td><td>{{ invite.shop_name }} / {{ invite.order_type }}</td><td>{{ invite.state }}</td><td class="data-value">{{ invite.expires_display }}</td><td>{% if invite.state == 'Unused' %}<form method="post" action="{{ url_for('requester_links.revoke', invite_id=invite.invite_id) }}"><input type="hidden" name="form_token" value="{{ revoke_token }}"><button type="submit" class="btn btn-outline-danger btn-sm">Revoke</button></form>{% else %}—{% endif %}</td></tr>
-{% else %}<tr><td colspan="6">No requester links yet.</td></tr>{% endfor %}
+<div class="table-responsive"><table class="table bg-white"><thead><tr><th>Link</th><th>Label</th><th>Shop / type</th><th>Status</th><th>Generated</th><th>Expires</th><th>Action</th></tr></thead><tbody>
+{% for invite in invites %}<tr><td>#{{ invite.invite_id }}</td><td>{{ invite.label or '—' }}</td><td>{{ invite.shop_name }} / {{ invite.order_type }}</td><td>{{ invite.state }}</td><td class="data-value">{{ invite.created_display }}</td><td class="data-value">{{ invite.expires_display }}</td><td>{% if invite.state == 'Unused' %}<form method="post" action="{{ url_for('requester_links.revoke', invite_id=invite.invite_id) }}"><input type="hidden" name="form_token" value="{{ revoke_token }}"><button type="submit" class="btn btn-outline-danger btn-sm">Revoke</button></form>{% else %}—{% endif %}</td></tr>
+{% else %}<tr><td colspan="7">No requester links yet.</td></tr>{% endfor %}
 </tbody></table></div>
 <nav class="d-flex gap-3" aria-label="Link history pages">{% if page > 1 %}<a href="{{ url_for('requester_links.manage', page=page-1) }}">← Previous</a>{% endif %}{% if has_next %}<a href="{{ url_for('requester_links.manage', page=page+1) }}">Next →</a>{% endif %}</nav>
 <script src="{{ url_for('static', filename='js/request_links.js') }}" defer></script>

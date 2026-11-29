@@ -136,6 +136,25 @@
         form.removeAttribute('aria-busy'); feedback.hidden = true;
     });
     if (form.dataset.staff === 'true') {
+        const contactSuggestions = new Map();
+        const contactInput = document.getElementById('contact_name');
+        const emailInput = document.getElementById('contact_email');
+        const applyContactSuggestion = () => {
+            const match = contactSuggestions.get(contactInput?.value || '');
+            if (!match) return;
+            contactInput.value = match.contact_name;
+            if (phone) {
+                phone.value = match.contact_phone_number || '';
+                formatPhone();
+            }
+            if (emailInput) {
+                emailInput.value = match.contact_email || '';
+            }
+            sync();
+        };
+        contactInput?.addEventListener('change', applyContactSuggestion);
+        contactInput?.addEventListener('input', applyContactSuggestion);
+
         for (const [id, endpoint, target] of [['contact_name', '/api/search_contacts', 'contact-list'], ['pedal_partner_name', '/api/search_partners', 'partner-list']]) {
             const input = document.getElementById(id);
             const options = document.getElementById(target);
@@ -143,7 +162,10 @@
             input.addEventListener('input', () => {
                 clearTimeout(timer); controller?.abort(); options.replaceChildren();
                 const query = input.value.trim();
-                if (query.length < 2) return;
+                if (query.length < 2) {
+                    if (id === 'contact_name') contactSuggestions.clear();
+                    return;
+                }
                 timer = setTimeout(async () => {
                     controller = new AbortController();
                     try {
@@ -151,7 +173,27 @@
                         if (!response.ok) return;
                         const data = await response.json();
                         if (input.value.trim() !== query) return;
-                        options.replaceChildren(...data.map(value => { const option = document.createElement('option'); option.value = value; return option; }));
+                        if (id === 'contact_name') {
+                            contactSuggestions.clear();
+                            const nameCounts = new Map();
+                            for (const item of data) {
+                                nameCounts.set(item.contact_name, (nameCounts.get(item.contact_name) || 0) + 1);
+                            }
+                            options.replaceChildren(...data.map((item, idx) => {
+                                const option = document.createElement('option');
+                                const details = [item.contact_phone_number, item.contact_email].filter(Boolean).join(' · ');
+                                const isDuplicate = (nameCounts.get(item.contact_name) || 0) > 1;
+                                const optionValue = isDuplicate
+                                    ? `${item.contact_name} — ${details || `#${idx + 1}`}`
+                                    : item.contact_name;
+                                option.value = optionValue;
+                                if (details && !isDuplicate) option.textContent = details;
+                                contactSuggestions.set(optionValue, item);
+                                return option;
+                            }));
+                        } else {
+                            options.replaceChildren(...data.map(value => { const option = document.createElement('option'); option.value = value; return option; }));
+                        }
                     } catch (_) { /* Manual entry stays available when suggestions fail. */ }
                 }, 300);
             });

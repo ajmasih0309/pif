@@ -253,3 +253,33 @@ class IntakeTests(DatabaseTestCase):
         self.assertIn(b'for="recipient-0-recipient_name"', response.data)
         self.assertIn(b'for="contact_email"', response.data)
         self.assertIn(b'<button type="button" class="bike-card', response.data)
+
+    def test_search_contacts_returns_email_and_phone_for_autofill(self):
+        self.conn.executemany(
+            'INSERT INTO contacts (contact_name, contact_email, contact_phone_number) VALUES (?, ?, ?)',
+            [
+                ('Alice Rider', 'alice@example.org', '4795550101'),
+                ('Alice Rider', 'alice.two@example.org', '4795550202'),
+            ],
+        )
+        self.conn.commit()
+        response = self.staff.get('/api/search_contacts?q=Al')
+        self.assertEqual(response.status_code, 200)
+        payload = response.get_json()
+        self.assertEqual(len(payload), 2)
+        self.assertEqual(
+            {item['contact_email']: item['contact_phone_number'] for item in payload},
+            {'alice@example.org': '(479) 555-0101', 'alice.two@example.org': '(479) 555-0202'},
+        )
+        self.assertTrue(all(item['contact_name'] == 'Alice Rider' for item in payload))
+
+    def test_request_links_history_shows_generated_date(self):
+        self.invite()
+        page = self.staff.get('/request-links')
+        self.assertEqual(page.status_code, 200)
+        html = page.get_data(as_text=True)
+        self.assertIn('<th>Generated</th>', html)
+        created_at = self.conn.execute('SELECT created_at FROM request_invites ORDER BY invite_id DESC LIMIT 1').fetchone()[0]
+        from datetime import datetime, timezone
+        expected_created = datetime.fromtimestamp(created_at, timezone.utc).strftime('%b %d, %Y %H:%M UTC')
+        self.assertIn(expected_created, html)

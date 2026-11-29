@@ -17,6 +17,8 @@ from werkzeug.security import check_password_hash
 from flask_apscheduler import APScheduler
 from dotenv import load_dotenv
 
+from utils import format_phone
+
 # for search api
 from flask import jsonify
 
@@ -334,12 +336,28 @@ def search_contacts():
     conn = get_db_connection()
     # Using LIKE with a wildcard at the end to match prefixes
     results = conn.execute(
-        "SELECT DISTINCT contact_name FROM contacts WHERE contact_name LIKE ? ORDER BY contact_name LIMIT 10", 
-        (f"{query}%",)
+        """
+        SELECT contact_name,
+               COALESCE(contact_email, '') AS contact_email,
+               COALESCE(contact_phone_number, '') AS contact_phone_number
+        FROM contacts
+        WHERE contact_name LIKE ?
+        GROUP BY contact_name, COALESCE(contact_email, ''), COALESCE(contact_phone_number, '')
+        ORDER BY contact_name, MAX(contact_id) DESC
+        LIMIT 10
+        """,
+        (f"{query}%",),
     ).fetchall()
     conn.close()
     
-    return jsonify([row['contact_name'] for row in results])
+    return jsonify([
+        {
+            'contact_name': row['contact_name'],
+            'contact_email': row['contact_email'],
+            'contact_phone_number': format_phone(row['contact_phone_number']),
+        }
+        for row in results
+    ])
 
 @app.route('/api/search_partners')
 @login_required
@@ -487,4 +505,4 @@ def check_startup_readiness(require_secret=None):
 if __name__ == '__main__':
     check_startup_readiness()
     scheduler.start()
-    app.run(debug=True, port=5003)
+    app.run(debug=True, port=5001)
