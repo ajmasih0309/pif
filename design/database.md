@@ -31,7 +31,7 @@ Read-only inspection (`?mode=ro`) of `data/processed/pif.db` confirmed:
 - **Logical `orders` references:** `0` orphaned rows across all `5,712` `orders` rows for `contact_id` (`2,175` contacts), `recipient_id` (`1,206` recipients), `shop_name` (`3` shops), and `pedal_partner_id` (`147` pedal partners).
 - **Initialized active tables:** `orders` (`5,712`), `contacts` (`2,175`), `recipients` (`1,206`), `pedal_partners` (`147`), `shops` (`3`), `volunteers` (`660`), `bike_inventory` (`14,994`, `bike_tag INTEGER`), `bike_contributions` (`15,460`), `volunteer_hours` (`5,466`), `users` (`3`), `login_logs` (`10`), `request_invites` (`1`), `order_submissions` (`0`).
 - **Missing maintenance/runtime tables:** `admin_changes`, `workshop_submissions`, `order_pickup_tracking`, and `pickup_reminder_delivery` are not yet initialized in `data/processed/pif.db`.
-- **Legacy staging/backup tables present:** `bikes` (`0`), `bikes_test` (`13,900`), `orders_50` (`54`), `orders_old` (`5,713`), and `orders_test` (`7,667`).
+- **Legacy staging/backup tables removed (2026-11-29):** `bikes` (`0`), `bikes_test` (`13,900`), `orders_50` (`54`), `orders_old` (`5,713`), and `orders_test` (`7,667`) were dropped and `VACUUM`ed with owner sign-off (backup `backups/pif-before-drop-legacy-tables-20261130T053807Z.db`; `integrity_check = ok`, `0` FK errors).
 - **FK & constraint gaps (`TASK-605`):** `orders` declares no `REFERENCES` constraints on `contact_id`, `recipient_id`, `shop_name`, or `pedal_partner_id`; `login_logs` has no FK to `users`; `users.username` has legacy `VARHAR(5)` without a `UNIQUE` constraint.
 
 ## Relationships and order semantics

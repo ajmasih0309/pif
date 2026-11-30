@@ -18,7 +18,7 @@
 | Live SMTP | **VERIFIED IN TEST MODE (`TASK-703`)** — `EMAIL_MODE=test` delivered all 3 templates to `MAIL_TEST_RECIPIENT`; `EMAIL_LIVE_ENABLED` remains `false` |
 | Scheduler production execution | **NOT TESTED** — not in scope |
 | Browser / device / accessibility | **NOT TESTED** — not in scope |
-| Active database schema/data | **INSPECTED (read-only, TASK-602)** — `integrity_check = ok`, `0` FK errors, `0` `orders` orphans; findings in `design/database.md` |
+| Active database schema/data | **CLEANED & VERIFIED (2026-11-29)** — 5 unused legacy/test tables (`bikes`, `bikes_test`, `orders_50`, `orders_old`, `orders_test`) dropped + `VACUUM`ed (`10.29 MB` → `5.75 MB`, backup in `backups/pif-before-drop-legacy-tables-20261130T053807Z.db`); `integrity_check = ok`, `0` FK errors |
 
 Test command used:
 ```sh

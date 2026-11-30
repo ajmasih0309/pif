@@ -6,6 +6,20 @@ Format: `## [date] — brief description`
 
 ---
 
+## [2026-11-29] — Active database cleanup: dropped 5 unused legacy/test tables (`pif.db`)
+
+**Type:** Database maintenance (owner-approved)
+**Git state at time of entry:** local `main`
+**Author:** Development agent (Antigravity) / Approved by Project Owner
+
+### Summary
+
+- Created WAL-safe SQLite backup `backups/pif-before-drop-legacy-tables-20261130T053807Z.db` (`10,293,248` bytes) and rehearsed cleanup on a temporary copy.
+- Dropped 5 unused legacy/test tables (`bikes`, `bikes_test`, `orders_50`, `orders_old`, `orders_test`; 27,334 unreferenced rows) from `data/processed/pif.db` and ran `VACUUM`, reducing database size from `10,293,248` bytes to `5,750,784` bytes.
+- Verified `PRAGMA integrity_check = ok`, `0` FK errors, intact active counts (`orders`: `5,712`, `bike_inventory`: `14,994`, `volunteer_hours`: `5,466`), and `172/172` Python tests passing (`8.495s`).
+
+---
+
 ## [2026-11-29] — Contacted pickup bike-tag inventory lookup & Order Desk/Explorer links (TASK-812)
 
 **Type:** Feature / Reconciliation improvement
