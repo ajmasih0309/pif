@@ -124,8 +124,8 @@ These are not code tasks. They block multiple downstream items and require the p
 
 | ID | Task | Status | Blocking | SPEC ref | Notes |
 |---|---|---|---|---|---|
-| TASK-501 | Define UAT functional scenarios (order creation, transitions, completion, other flows) | 🔴 | DEC-007 | REQ-025, O-007 | Historical data ambiguity is NOT a UAT gate |
-| TASK-502 | Execute UAT with staff; collect acceptance sign-off | 🔴 | TASK-501, TASK-603 | O-005 | Requires migrated or controlled test data |
+| TASK-501 | Define UAT functional scenarios (order creation, transitions, completion, other flows) | ✅ | None | REQ-025, O-007 | Checklist saved in `design/uat-checklist.md` (`UAT-01`–`UAT-38` covering login, orders, intake, emails/reminders, workshop/volunteer flows, device/keyboard usability, and `TASK-811`–`TASK-815`); `DEC-007` switch-over date remains for `TASK-503` |
+| TASK-502 | Execute UAT with staff; collect acceptance sign-off | 🟡 | None | O-005 | Ready to execute using `design/uat-checklist.md` against `data/processed/pif.db` (`EMAIL_MODE=test`) |
 | TASK-503 | Plan and execute Google Sheets final export/handoff and portal switch-over | 🔴 | TASK-502 | O-008, REQ-031 | Define cut-over date and sign-off procedure |
 
 ---

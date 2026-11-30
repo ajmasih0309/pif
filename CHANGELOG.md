@@ -6,6 +6,19 @@ Format: `## [date] — brief description`
 
 ---
 
+## [2026-11-30] — Added Staff UAT Checklist (`TASK-501`, `design/uat-checklist.md`)
+
+**Type:** UAT / Documentation
+**Git state at time of entry:** local `main`
+**Author:** Project Owner / Development agent (Antigravity)
+
+### Summary
+
+- Created [design/uat-checklist.md](design/uat-checklist.md) with `UAT-01`–`UAT-32` (login, order lifecycle, intake/notifications, workshop/volunteers, device/usability) plus `UAT-33`–`UAT-38` covering recent additions (`TASK-811`–`TASK-815`) and Bike Distribution reporting.
+- Marked `TASK-501` complete and `TASK-502` ready in [TASKS.md](TASKS.md).
+
+---
+
 ## [2026-11-29] — Active database cleanup: dropped 5 unused legacy/test tables (`pif.db`)
 
 **Type:** Database maintenance (owner-approved)
