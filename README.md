@@ -5,43 +5,25 @@ order intake and pickup tracking, staff-managed volunteer/workshop records, and
 public volunteer entry forms. The interface uses the Sharpie-on-whiteboard style
 throughout.
 
-The current code baseline is `main` at `00c864b`. The active database and private
-configuration are intentionally outside Git and were not inspected by the latest
-documentation audit.
+The active database and private configuration are intentionally outside Git (`.env`, `data/`, `backups/`). Planning, audit, and UAT documentation (`design/`, `TASKS.md`, etc.) are also kept local-only via `.gitignore` so the repository stays lean for server deployment.
 
 ## What the application currently does
 
 | Area | Implemented capabilities |
 | --- | --- |
-| **Orders** | Order Desk, Order Explorer, New Order, full-text search, type filters, requester links, and line-by-line status actions. |
-| **Order workflow** | New submissions create Open lines. Open lines can be Contacted or Cancelled; Contacted lines can be Completed or Cancelled; Cancelled lines restore to Open. |
+| **Orders** | Order Desk, Order Explorer (frozen `Order ID` + `Contact Name`, sticky header, synced top scroll), New Order (with database contact autofill), full-text search, type filters, requester links (with generated date), and line-by-line status actions. |
+| **Order workflow** | New submissions create Open lines. Open lines can be Contacted or Cancelled; Contacted lines can be Completed (with unpicked-only `bike_inventory` tag lookup, optional missing-tag creation, and `/inventory/<id>` links) or Cancelled; Cancelled lines restore to Open. |
 | **Pickup policy** | Public orders have a 7-day window and Pedal Partner orders a 28-day window after Contacted. Speciality has no fixed deadline. Completion requires a pickup date and a positive whole-number tag; inventory matching is not required. |
 | **Reporting** | Bike Distribution counts completed order lines by pickup date, shop, month, and year. Each completed recipient bike counts separately. |
-| **Workshop** | Staff can manage volunteers, record finished bikes and contributions, and record/correct/void volunteer hours after the workshop schema is initialized. |
-| **Volunteer entry** | Volunteers can use a shop-specific URL to self-report hours or a finished-bike contribution, select an active profile, and optionally remember that profile on their device. |
+| **Workshop** | Staff can manage volunteers, record finished bikes and contributions, and record/correct/void volunteer hours with a weekly activity heatmap. |
+| **Volunteer entry** | Volunteers can use a shop-specific URL to self-report hours or a finished-bike contribution, select an active profile, view their yearly weekly impact grid, and optionally remember that profile on their device. |
 | **Email** | Order confirmation, pickup-ready, and pickup-reminder templates support preview, disabled, test-sink, and explicitly enabled live SMTP modes. |
 
 Orders and inventory remain independent by design. A completed order can use a
 new numeric tag even when the Finished Bike Inventory and volunteer tables are
-empty. See [order workflow](design/order-workflow-review.md) for the exact
-constraints and known tag limitations.
+empty.
 
-## Documentation map
-
-- [Current project decisions](PROJECT_NOTES.md)
-- [Architecture](design/architecture.md)
-- [Database design and maintenance](design/database.md)
-- [Order workflow](design/order-workflow-review.md)
-- [Dashboard metric review](design/dashboard-count-review.md)
-- [Operations and deployment checklist](design/operations.md)
-- [Technical audit](design/technical-audit.md)
-- [Git workflow and handoff](design/git-handoff.md)
-
-The workbook cleanup and historical-data cutover are deliberately separate from
-application development. They remain pending and must not replace the active
-database without a reviewed rehearsal and backup.
-
-## Local setup
+## Local setup & production entry points
 
 The project expects a local virtual environment at `.venv`.
 
@@ -51,9 +33,7 @@ python -m pip install -r requirements.txt
 python app.py
 ```
 
-Running `app.py` starts Flask’s development server on `http://127.0.0.1:5003`.
-This is for local development only; a production serving model has not yet been
-defined. See [operations](design/operations.md) before any deployment.
+Running `app.py` starts Flask’s development server (configured on `http://127.0.0.1:5001` for local dev). For production, serve [wsgi.py](wsgi.py) (`application`) behind a WSGI server and HTTPS reverse proxy with `PIF_ENV=production` and a strong `SECRET_KEY` (≥ 16 characters), and schedule [scripts/send_reminders.py](scripts/send_reminders.py) via cron or systemd timer.
 
 If activation is unavailable, use the project executable directly:
 
@@ -111,9 +91,7 @@ time logs; public forms accept only active volunteers.
   repair tools. Use them only with a known database path and a backup.
 - `data/` is ignored because it contains private database, workbook, staging,
   backup, and preview material.
-
-See [database design](design/database.md) for schema relationships, limits, and
-the required cutover safeguards.
+- Run `.venv/bin/python scripts/migrate_db.py --apply` for versioned schema migrations (`migrations.py`).
 
 ## Tests
 
@@ -127,28 +105,17 @@ EMAIL_REMINDERS_ENABLED=false \
 .venv/bin/python -m unittest discover -s tests -p 'test_*.py' -v
 ```
 
-The 2026-11-23 audit passed **155 Python tests in 7.09 seconds**. The repository
-also contains a Node built-in test:
+The current suite passes **172 Python tests**. The repository also contains a Node built-in test (run in GitHub Actions CI):
 
 ```sh
 node --test tests/test_order_actions.cjs
 ```
 
-Node was unavailable in the audit shell, so that check needs to run in an
-environment where Node is installed. No test should send real email or use the
-active database.
+No test should send real email or use the active database.
 
-## Current limitations requiring an owner decision
+## Current operational notes
 
-- The direct entry point uses Flask debug mode and is not a production deployment
-  design.
-- Staff accounts have no role model; authenticated staff have the same portal
-  capabilities.
-- The session secret must be configured privately; production startup does not
-  currently enforce it.
+- Production serving uses [wsgi.py](wsgi.py) (`debug=False`) with `PIF_ENV=production` and a mandatory `SECRET_KEY` (≥ 16 chars); `app.py` is for local development only.
+- Staff accounts have no role model; authenticated staff have the same portal capabilities.
 - Public volunteer selection is self-attribution, not volunteer authentication.
-- Reporting beyond Bike Distribution is proposed but not implemented.
-- Historical workbook migration and final data reconciliation are not complete.
-
-The [technical audit](design/technical-audit.md) records the full verified
-inventory, evidence, limitations, and decisions still needed.
+- Historical Google Sheets final cutover remains separate from UAT and is gated on switch-over sign-off.
