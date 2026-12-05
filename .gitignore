@@ -7,3 +7,15 @@ data/
 docs/
 scripts/users.py
 backups/
+
+# Local-only documentation, planning, and stray/editor artifacts
+AGENTS.md
+CHANGELOG.md
+CURRENT_STATUS.md
+PROJECT_NOTES.md
+TASKS.md
+VERIFICATION.md
+design/
+definitions/
+progress/
+.vscode/
