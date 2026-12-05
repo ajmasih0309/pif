@@ -7,6 +7,7 @@ import time
 from flask import Blueprint, abort, flash, redirect, render_template, request, session, url_for
 from werkzeug.datastructures import MultiDict
 
+from admin_tools import audit_activity
 from database import get_db_connection
 from order_intake import (HEIGHTS, TYPES, check_token, digest, form_token,
                           form_values, save_order, shops, validate)
@@ -62,11 +63,25 @@ def manage():
                     return redirect(url_for('.manage'))
                 secret = secrets.token_urlsafe(32)
                 now = int(time.time())
-                conn.execute('''INSERT INTO request_invites (token_hash, issuance_key, label,
+                cur = conn.execute('''INSERT INTO request_invites (token_hash, issuance_key, label,
                     shop_name, order_type, pedal_partner_name, issued_by, created_at, expires_at)
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)''',
                     (digest(secret), key, values['label'].strip(), values['shop_name'], values['order_type'],
                      values['pedal_partner_name'].strip(), session['username'], now, now + int(values['days']) * 86400))
+                audit_activity(
+                    conn,
+                    session['username'],
+                    'Requester link created',
+                    'request_invites',
+                    cur.lastrowid,
+                    {},
+                    {
+                        'label': values['label'].strip(),
+                        'shop_name': values['shop_name'],
+                        'order_type': values['order_type'],
+                        'expires_at': now + int(values['days']) * 86400,
+                    },
+                )
                 created_link = url_for('.intake', secret=secret)
                 token = form_token('issue-link')
         now = int(time.time())
@@ -89,7 +104,21 @@ def revoke(invite_id):
         return redirect(url_for('login'))
     check_token(request.form.get('form_token', ''), 'revoke-link')
     with closing(get_db_connection()) as conn, conn:
-        conn.execute('UPDATE request_invites SET revoked_at=? WHERE invite_id=? AND used_at IS NULL AND revoked_at IS NULL', (int(time.time()), invite_id))
+        revoked_at = int(time.time())
+        cur = conn.execute(
+            'UPDATE request_invites SET revoked_at=? WHERE invite_id=? AND used_at IS NULL AND revoked_at IS NULL',
+            (revoked_at, invite_id),
+        )
+        if cur.rowcount:
+            audit_activity(
+                conn,
+                session['username'],
+                'Requester link revoked',
+                'request_invites',
+                invite_id,
+                {'revoked_at': None},
+                {'revoked_at': revoked_at},
+            )
     flash('Link revoked. Any completed submission is unchanged.', 'success')
     return redirect(url_for('.manage'))
 

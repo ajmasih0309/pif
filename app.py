@@ -6,6 +6,7 @@ Database logic, utilities, and configurations are imported from external modules
 """
 
 import os
+import secrets
 from contextlib import closing
 from datetime import datetime, timezone
 from functools import wraps
@@ -18,7 +19,7 @@ from flask_apscheduler import APScheduler
 from dotenv import load_dotenv
 
 from utils import format_phone
-from admin_tools import _audit
+from admin_tools import _audit, audit_activity
 
 # for search api
 from flask import jsonify
@@ -98,6 +99,30 @@ def _client_ip():
     return request.remote_addr or 'unknown'
 
 
+def _log_auth_event(username, event_type, session_log_id):
+    log_conn = None
+    try:
+        ip_address = _client_ip()
+        log_conn = get_db_connection()
+        cols = {r[1] for r in log_conn.execute('PRAGMA table_info(login_logs)')}
+        if 'event_type' in cols and 'session_log_id' in cols:
+            log_conn.execute(
+                "INSERT INTO login_logs (username, ip_address, device_info, event_type, session_log_id) VALUES (?, ?, ?, ?, ?)",
+                (username, ip_address if ip_address != 'unknown' else None, request.user_agent.string, event_type, session_log_id),
+            )
+        elif event_type == 'login':
+            log_conn.execute(
+                "INSERT INTO login_logs (username, ip_address, device_info) VALUES (?, ?, ?)",
+                (username, ip_address if ip_address != 'unknown' else None, request.user_agent.string),
+            )
+        log_conn.commit()
+    except Exception as e:
+        print(f"Failed to log {event_type}: {e}")
+    finally:
+        if log_conn:
+            log_conn.close()
+
+
 @app.route('/login', methods=['GET', 'POST'])
 def login():
     if request.method == 'POST':
@@ -118,22 +143,8 @@ def login():
         if user and check_password_hash(user['password_hash'], password):
             login_limiter.reset(ip_address)
             session['username'] = user['username']
-            
-            # --- Capture and Log Device Info ---
-            log_conn = None
-            try:
-                log_conn = get_db_connection()
-                log_conn.execute(
-                    "INSERT INTO login_logs (username, ip_address, device_info) VALUES (?, ?, ?)",
-                    (user['username'], ip_address if ip_address != 'unknown' else None, request.user_agent.string)
-                )
-                log_conn.commit()
-            except Exception as e:
-                print(f"Failed to log login: {e}")
-            finally:
-                if log_conn:
-                    log_conn.close()
-            # -----------------------------------
+            session['session_log_id'] = secrets.token_hex(12)
+            _log_auth_event(user['username'], 'login', session['session_log_id'])
 
             return redirect(url_for('index'))
         else:
@@ -269,6 +280,15 @@ def update_status(order_id):
         ''', (new_status, current_user, current_time, order_id))
         if new_status == 'Contacted':
             record_contact(conn, order_id, contact_time.isoformat())
+        audit_activity(
+            conn,
+            current_user,
+            f"Order status changed ({order['order_status']} -> {new_status})",
+            'orders',
+            order_id,
+            {'order_status': order['order_status']},
+            {'order_status': new_status, 'last_updated_date': current_time},
+        )
 
     if new_status == 'Contacted' and order['order_status'] != 'Contacted':
         pickup_deadline = pickup_window(order['order_type'], contact_time.isoformat(), contact_time)['deadline']
@@ -319,6 +339,15 @@ def fulfill(order_id):
             order_status = 'Completed', last_updated_by = ?, last_updated_date = ?
         WHERE order_id = ?
         ''', (date_picked_up, bike_tag, current_user, current_time, order_id))
+        audit_activity(
+            conn,
+            current_user,
+            'Order pickup completed',
+            'orders',
+            order_id,
+            {'order_status': 'Contacted', 'pickup_date': order['pickup_date'], 'bike_tag': order['bike_tag']},
+            {'order_status': 'Completed', 'pickup_date': date_picked_up, 'bike_tag': bike_tag},
+        )
         if create_inventory and conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='bike_inventory'").fetchone():
             existing = conn.execute('SELECT inventory_id FROM bike_inventory WHERE bike_tag = ?', (bike_tag,)).fetchone()
             if existing is None:
@@ -364,7 +393,10 @@ def fulfill(order_id):
 @app.route('/logout', methods=['POST'])
 def logout():
     check_token(request.form.get('csrf_token', ''), 'logout')
-    session.pop('username', None)
+    username = session.pop('username', None)
+    sid = session.pop('session_log_id', None)
+    if username:
+        _log_auth_event(username, 'logout', sid)
     return redirect(url_for('login'))
 
 @app.route('/api/search_contacts')

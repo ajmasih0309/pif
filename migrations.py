@@ -78,10 +78,28 @@ def _migrate_v3_numeric_bike_tags(conn):
         conn.execute('PRAGMA foreign_keys = ON')
 
 
+def _migrate_v4_user_activity_audit(conn):
+    """Add session_log_id and event_type columns for user login/activity auditing."""
+    if conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='login_logs'").fetchone():
+        login_cols = {r[1] for r in conn.execute('PRAGMA table_info(login_logs)')}
+        if 'event_type' not in login_cols:
+            conn.execute("ALTER TABLE login_logs ADD COLUMN event_type TEXT NOT NULL DEFAULT 'login'")
+        if 'session_log_id' not in login_cols:
+            conn.execute('ALTER TABLE login_logs ADD COLUMN session_log_id TEXT')
+        conn.execute('CREATE INDEX IF NOT EXISTS ix_login_logs_session ON login_logs(session_log_id)')
+    if conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='admin_changes'").fetchone():
+        change_cols = {r[1] for r in conn.execute('PRAGMA table_info(admin_changes)')}
+        if 'session_log_id' not in change_cols:
+            conn.execute('ALTER TABLE admin_changes ADD COLUMN session_log_id TEXT')
+        conn.execute('CREATE INDEX IF NOT EXISTS ix_admin_changes_actor_time ON admin_changes(actor, changed_at)')
+        conn.execute('CREATE INDEX IF NOT EXISTS ix_admin_changes_session ON admin_changes(session_log_id)')
+
+
 MIGRATIONS = (
     (1, 'core_intake_and_pickup_tables', _migrate_v1_core_intake_and_pickup),
     (2, 'workshop_and_audit_tables', _migrate_v2_workshop_and_audit),
     (3, 'numeric_bike_tag_constraints', _migrate_v3_numeric_bike_tags),
+    (4, 'user_activity_audit_columns', _migrate_v4_user_activity_audit),
 )
 EXPECTED_SCHEMA_VERSION = MIGRATIONS[-1][0]
 

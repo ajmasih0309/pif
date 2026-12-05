@@ -8,6 +8,8 @@ from datetime import date, datetime
 from flask import abort, current_app, session
 from itsdangerous import BadSignature, URLSafeSerializer
 
+from admin_tools import audit_activity
+
 FIELDS = ('recipient_name', 'bike_style_preference', 'age', 'height',
           'bike_type_first_choice', 'bike_type_second_choice', 'notes')
 HEIGHTS = ["< 3'0\""] + [f"{feet}'{inches}\"" for feet in range(3, 7) for inches in range(12)] + ["7'0\"", "> 7'0\""]
@@ -127,13 +129,30 @@ def save_order(conn, values, rows, phone, actor, key):
         recipient_id = conn.execute('''INSERT INTO recipients (recipient_name, age, height,
             bike_style_preference) VALUES (?, ?, ?, ?)''', (row['recipient_name'], row['age'] or None,
             row['height'] or None, row['bike_style_preference'] or None)).lastrowid
-        ids.append(conn.execute('''INSERT INTO orders (contact_id, recipient_id, shop_name,
+        oid = conn.execute('''INSERT INTO orders (contact_id, recipient_id, shop_name,
             pedal_partner_id, order_date, order_type, order_status, last_status,
             last_updated_date, last_updated_by, bike_type_first_choice, bike_type_second_choice, notes)
             VALUES (?, ?, ?, ?, ?, ?, 'Open', 'Open', ?, ?, ?, ?, ?)''',
             (contact_id, recipient_id, values['shop_name'], partner_id, values['order_date'],
              values['order_type'], timestamp, actor, row['bike_type_first_choice'],
-             row['bike_type_second_choice'], row['notes'])).lastrowid)
+             row['bike_type_second_choice'], row['notes'])).lastrowid
+        ids.append(oid)
+        audit_activity(
+            conn,
+            actor,
+            'Order created',
+            'orders',
+            oid,
+            {},
+            {
+                'order_id': oid,
+                'shop_name': values['shop_name'],
+                'order_type': values['order_type'],
+                'order_date': values['order_date'],
+                'contact_name': values['contact_name'],
+                'recipient_name': row['recipient_name'],
+            },
+        )
     conn.execute('INSERT INTO order_submissions VALUES (?, ?, ?)', (key, json.dumps(ids), timestamp))
     return ids, True
 

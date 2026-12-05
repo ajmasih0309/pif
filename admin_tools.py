@@ -50,7 +50,8 @@ SCHEMA = (
         change_id INTEGER PRIMARY KEY AUTOINCREMENT,
         changed_at TEXT NOT NULL, actor TEXT NOT NULL, reason TEXT NOT NULL,
         entity TEXT NOT NULL, entity_id TEXT NOT NULL,
-        before_json TEXT NOT NULL, after_json TEXT NOT NULL
+        before_json TEXT NOT NULL, after_json TEXT NOT NULL,
+        session_log_id TEXT
     )''',
     '''CREATE TABLE IF NOT EXISTS volunteer_hours (
         time_log_id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -166,12 +167,37 @@ def _backup(path):
     return str(backup)
 
 
-def _audit(conn, actor, reason, entity, entity_id, before, after):
-    conn.execute('''INSERT INTO admin_changes
-        (changed_at, actor, reason, entity, entity_id, before_json, after_json)
-        VALUES (?, ?, ?, ?, ?, ?, ?)''',
-        (datetime.now(timezone.utc).isoformat(), actor, reason.strip(), entity,
-         str(entity_id), encoded(before), encoded(after)))
+def _current_session_log_id():
+    try:
+        from flask import has_request_context, session
+        if has_request_context():
+            return session.get('session_log_id')
+    except Exception:
+        pass
+    return None
+
+
+def _audit(conn, actor, reason, entity, entity_id, before, after, session_log_id=None):
+    sid = session_log_id if session_log_id is not None else _current_session_log_id()
+    cols = {r[1] for r in conn.execute('PRAGMA table_info(admin_changes)')}
+    if 'session_log_id' in cols:
+        conn.execute('''INSERT INTO admin_changes
+            (changed_at, actor, reason, entity, entity_id, before_json, after_json, session_log_id)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)''',
+            (datetime.now(timezone.utc).isoformat(), actor, reason.strip(), entity,
+             str(entity_id), encoded(before), encoded(after), sid))
+    else:
+        conn.execute('''INSERT INTO admin_changes
+            (changed_at, actor, reason, entity, entity_id, before_json, after_json)
+            VALUES (?, ?, ?, ?, ?, ?, ?)''',
+            (datetime.now(timezone.utc).isoformat(), actor, reason.strip(), entity,
+             str(entity_id), encoded(before), encoded(after)))
+
+
+def audit_activity(conn, actor, reason, entity, entity_id, before, after, session_log_id=None):
+    """Record an audit row if admin_changes exists (safe no-op on minimal non-workshop test DBs)."""
+    if conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='admin_changes'").fetchone():
+        _audit(conn, actor, reason, entity, entity_id, before, after, session_log_id=session_log_id)
 
 
 def initialize(path, actor, reason):
