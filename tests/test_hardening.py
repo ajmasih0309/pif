@@ -1,7 +1,9 @@
 """Tests for pre-production hardening (TASK-201, TASK-203, TASK-205, TASK-206, TASK-207)."""
 from unittest.mock import patch
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 import app as portal_app
+from database import get_db_connection
 from migrations import migrate_database
 from scripts.send_reminders import run_reminders
 from test_order_workflow import DatabaseTestCase
@@ -49,3 +51,30 @@ class ProductionHardeningTests(DatabaseTestCase):
         ):
             result = run_reminders()
             self.assertFalse(result['ran'])
+
+    def test_get_db_connection_enables_wal_and_busy_timeout(self):
+        with portal_app.app.app_context(), patch.dict(portal_app.app.config, DB_PATH=str(self.path)):
+            conn = get_db_connection()
+            try:
+                mode = conn.execute('PRAGMA journal_mode').fetchone()[0]
+                timeout_ms = conn.execute('PRAGMA busy_timeout').fetchone()[0]
+            finally:
+                conn.close()
+        self.assertEqual(str(mode).lower(), 'wal')
+        self.assertGreaterEqual(int(timeout_ms), 15000)
+
+    def test_proxy_fix_resolves_client_ip_behind_two_trusted_hops(self):
+        from flask import Flask, request as flask_request
+        probe = Flask('proxy_probe')
+        probe.wsgi_app = ProxyFix(probe.wsgi_app, x_for=2, x_proto=2, x_host=2, x_prefix=2)
+
+        @probe.get('/ip')
+        def show_ip():
+            return flask_request.remote_addr or ''
+
+        resp = probe.test_client().get(
+            '/ip',
+            headers={'X-Forwarded-For': '203.0.113.45, 127.0.0.1'},
+            environ_base={'REMOTE_ADDR': '127.0.0.1'},
+        )
+        self.assertEqual(resp.get_data(as_text=True), '203.0.113.45')

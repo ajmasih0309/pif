@@ -75,8 +75,15 @@ SCHEMA = (
 
 def connect(path, writable=False):
     path = Path(path).resolve(strict=True)
-    conn = sqlite3.connect(path.as_uri() + ('?mode=rw' if writable else '?mode=ro'), uri=True)
+    conn = sqlite3.connect(path.as_uri() + ('?mode=rw' if writable else '?mode=ro'), uri=True, timeout=15.0)
     conn.row_factory = sqlite3.Row
+    conn.execute('PRAGMA busy_timeout = 15000')
+    if writable:
+        try:
+            conn.execute('PRAGMA journal_mode = WAL')
+            conn.execute('PRAGMA synchronous = NORMAL')
+        except sqlite3.OperationalError:
+            pass
     conn.execute('PRAGMA foreign_keys=ON')
     return conn
 
