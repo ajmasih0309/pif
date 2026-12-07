@@ -21,14 +21,10 @@
 </fieldset>
 {% endmacro %}
 
+{% from '_ui.html' import page_nav with context %}
+
 {% macro pages(pagination, params={}) %}
-<nav class="d-flex flex-wrap justify-content-between align-items-center gap-2 py-3" aria-label="Results pages">
-    <span>{{ pagination.total }} entries · Page {{ pagination.page }} of {{ pagination.pages }}</span>
-    <div class="d-flex gap-2">
-        {% if pagination.page > 1 %}<a class="btn btn-outline-dark btn-sm" href="{{ url_for(request.endpoint, page=pagination.page-1, **params) }}">← Previous</a>{% endif %}
-        {% if pagination.page < pagination.pages %}<a class="btn btn-outline-dark btn-sm" href="{{ url_for(request.endpoint, page=pagination.page+1, **params) }}">Next →</a>{% endif %}
-    </div>
-</nav>
+{{ page_nav(pagination, params, item_label='entries', aria_label='Results pages') }}
 {% endmacro %}
 
 {% macro duration(minutes) %}{{ minutes // 60 }}h {{ '%02d'|format(minutes % 60) }}m{% endmacro %}

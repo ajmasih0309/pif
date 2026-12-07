@@ -112,8 +112,15 @@ def paginate(conn, sql, params=()):
     count = conn.execute(f'SELECT COUNT(*) FROM ({sql})', params).fetchone()[0]
     pages = max(1, (count + 24) // 25)
     page = min(pages, max(1, request.args.get('page', 1, type=int)))
-    rows = conn.execute(sql + ' LIMIT 25 OFFSET ?', (*params, (page - 1) * 25)).fetchall()
-    return rows, {'page': page, 'pages': pages, 'total': count}
+    start = (page - 1) * 25
+    rows = conn.execute(sql + ' LIMIT 25 OFFSET ?', (*params, start)).fetchall()
+    return rows, {
+        'page': page,
+        'pages': pages,
+        'total': count,
+        'first': start + 1 if count else 0,
+        'last': min(start + 25, count),
+    }
 
 
 def add_contributions(conn, bike, volunteers, timestamp, key, notes=None):

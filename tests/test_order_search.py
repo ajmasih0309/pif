@@ -196,3 +196,12 @@ class OrderSearchTests(DatabaseTestCase):
         self.assertIn('explorer-top-scroll', html)
         self.assertIn('explorer-scroll-wrap', html)
         self.assertIn("order: [[2, 'desc']]", html)
+
+    def test_order_desk_pagination_includes_go_to_page_and_preserves_filters(self):
+        response, _ = self.page(status='all', order_type='speciality', q='adaptive')
+        html = response.get_data(as_text=True)
+        self.assertIn('aria-label="Go to page"', html)
+        self.assertIn('name="page"', html)
+        self.assertIn('name="order_type" value="speciality"', html)
+        self.assertIn('name="status" value="all"', html)
+        self.assertIn('name="q" value="adaptive"', html)

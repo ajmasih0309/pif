@@ -242,6 +242,8 @@ class WorkshopTests(DatabaseTestCase):
         html = self.client.get('/volunteer-hours?volunteer_id=10').get_data(as_text=True)
         self.assertIn('Weekly Activity Heatmap', html)
         self.assertIn('hours-heatmap-cell', html)
+        self.assertIn('aria-label="Go to page"', html)
+        self.assertIn('name="volunteer_id" value="10"', html)
 
     def test_audit_failure_rolls_back_bike_and_contributors(self):
         form=self.bike_form()

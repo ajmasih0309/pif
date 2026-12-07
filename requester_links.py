@@ -86,16 +86,27 @@ def manage():
                 token = form_token('issue-link')
         now = int(time.time())
         # Paginate so the history remains small even after years of use.
-        page = max(1, request.args.get('page', 1, type=int))
-        invites = [dict(r) for r in conn.execute('SELECT * FROM request_invites ORDER BY invite_id DESC LIMIT 26 OFFSET ?', ((page - 1) * 25,))]
-        has_next = len(invites) > 25
+        total_invites = conn.execute('SELECT COUNT(*) FROM request_invites').fetchone()[0]
+        total_pages = max(1, (total_invites + 24) // 25)
+        page = min(total_pages, max(1, request.args.get('page', 1, type=int)))
+        start = (page - 1) * 25
+        invites = [dict(r) for r in conn.execute('SELECT * FROM request_invites ORDER BY invite_id DESC LIMIT 25 OFFSET ?', (start,))]
+        has_next = page < total_pages
+        pagination = {
+            'page': page,
+            'pages': total_pages,
+            'total': total_invites,
+            'first': start + 1 if total_invites else 0,
+            'last': min(start + 25, total_invites),
+        }
         for invite in invites:
             invite['state'] = state(invite, now)
             invite['created_display'] = datetime.fromtimestamp(invite['created_at'], timezone.utc).strftime('%b %d, %Y %H:%M UTC')
             invite['expires_display'] = datetime.fromtimestamp(invite['expires_at'], timezone.utc).strftime('%b %d, %Y %H:%M UTC')
     return render_template('request_links.html', values=values, errors=errors, shops=available_shops,
                            order_types=TYPES, form_token=token, revoke_token=form_token('revoke-link'),
-                           created_link=created_link, invites=invites[:25], page=page, has_next=has_next), (400 if errors else 200)
+                           created_link=created_link, invites=invites, page=page, has_next=has_next,
+                           pagination=pagination), (400 if errors else 200)
 
 
 @requester_links.post('/request-links/<int:invite_id>/revoke')

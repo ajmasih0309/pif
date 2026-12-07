@@ -850,3 +850,9 @@ table.dataTable thead th {
     background: #ffffff;
     font-size: 0.9rem;
 }
+.portal-page-input {
+    width: 4.5rem;
+    min-height: 32px;
+    text-align: center;
+    padding: 0.15rem 0.35rem;
+}
