@@ -20,3 +20,4 @@ definitions/
 progress/
 .vscode/
 screenshots/
+scripts/sync_to_server.sh
