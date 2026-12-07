@@ -1,7 +1,14 @@
-# Direct runtime dependencies. Spreadsheet tooling is separate.
+# Direct runtime dependencies (frozen from .venv; excludes local dev/spreadsheet/legacy Streamlit packages)
 Flask==3.1.3
 Flask-APScheduler==1.13.1
 APScheduler==3.11.3
 python-dotenv==1.2.2
 itsdangerous==2.2.0
 Werkzeug==3.1.8
+
+# Transitive runtime dependencies
+blinker==1.9.0
+click==8.3.3
+Jinja2==3.1.6
+MarkupSafe==3.0.3
+tzlocal==5.4.4
